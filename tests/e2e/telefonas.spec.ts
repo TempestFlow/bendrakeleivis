@@ -48,4 +48,13 @@ test.describe("Telefono ekranas", () => {
     await expect(page.getByRole("region", { name: "Naujas pasiūlymas" })).toBeVisible();
     await beHorizontalausSlinkimo(page);
   });
+
+  test("TA53 Dienų planas 360 px ekrane", async ({ page }) => {
+    await atkurti();
+    await page.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 204 }));
+    await prisijungti(page, "jonas");
+    await page.goto(`/keliones/${KELIONES.roma}/planas`);
+    await expect(page.getByRole("group", { name: "1 diena" })).toBeVisible();
+    await beHorizontalausSlinkimo(page);
+  });
 });

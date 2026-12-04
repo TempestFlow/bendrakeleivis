@@ -6,7 +6,7 @@ import { Mygtukas, PiktogramosMygtukas } from "@/components/ui/Mygtukas";
 import { PatvirtinimoLangas } from "@/components/ui/PatvirtinimoLangas";
 import { t } from "@/lib/i18n";
 import { pasalintiPasiulyma } from "@/lib/veiksmai/pasiulymai";
-import { useVeiksmas } from "./useVeiksmas";
+import { useVeiksmas } from "@/components/ui/useVeiksmas";
 
 type Savybes = { kelionesId: string; pasiulymasId: string; pavadinimas: string; tikPiktograma?: boolean };
 

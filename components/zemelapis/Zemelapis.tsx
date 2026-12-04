@@ -15,14 +15,16 @@ export type Zymeklis = {
   etikete: string;
   /** Numeris žymeklyje (dienų planui); be numerio – taškas. */
   numeris?: number;
-  /** Žymeklio spalva (#rrggbb) – skirtingoms dienoms. */
-  spalva?: string;
+  /** Žymeklio išvaizda (#rrggbb spalvos) – skirtingoms dienoms skirtinga. */
+  stilius?: { fonas: string; tekstas: string; remelis: string };
+  /** Grupė (pvz., diena): linija jungia tik tos pačios grupės žymeklius. */
+  grupe?: string;
   pasirinktas?: boolean;
 };
 
 export type ZemelapioSavybes = {
   zymekliai: Zymeklis[];
-  /** Linija tarp žymeklių jų tvarka (lankymo tvarka dienų plane). */
+  /** Linija tarp tos pačios grupės žymeklių jų tvarka (lankymo tvarka dienų plane). */
   linija?: boolean;
   /** Žemėlapio aprašas ekrano skaitytuvams. */
   etikete: string;
@@ -33,13 +35,21 @@ export type ZemelapioSavybes = {
 const PRADINIS_CENTRAS: L.LatLngExpression = [50, 15]; // Europa
 const SPALVA = /^#[0-9a-f]{6}$/i;
 
+/** Žymeklio spalvos: tik #rrggbb (į HTML nepateks joks kitas tekstas). */
+function spalvos(z: Zymeklis) {
+  const numatyta = z.pasirinktas ? "#115e59" : "#262626";
+  const s = z.stilius;
+  const tikra = (x: string | undefined, kitaip: string) => (x && SPALVA.test(x) ? x : kitaip);
+  return { fonas: tikra(s?.fonas, numatyta), tekstas: tikra(s?.tekstas, "#ffffff"), remelis: tikra(s?.remelis, "#ffffff") };
+}
+
 function ikona(z: Zymeklis): L.DivIcon {
-  const spalva = z.spalva && SPALVA.test(z.spalva) ? z.spalva : z.pasirinktas ? "#0f5c52" : "#262626";
+  const { fonas, tekstas, remelis } = spalvos(z);
   const dydis = z.pasirinktas ? 34 : 28;
-  const turinys = z.numeris !== undefined ? String(z.numeris) : "";
+  const turinys = z.numeris !== undefined ? String(Math.trunc(z.numeris)) : "";
   return L.divIcon({
     className: "",
-    html: `<span class="flex items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md" style="width:${dydis}px;height:${dydis}px;background:${spalva}">${turinys}</span>`,
+    html: `<span class="flex items-center justify-center rounded-full border-2 text-xs font-bold shadow-md" style="width:${dydis}px;height:${dydis}px;background:${fonas};color:${tekstas};border-color:${remelis}">${turinys}</span>`,
     iconSize: [dydis, dydis],
     iconAnchor: [dydis / 2, dydis / 2],
   });
@@ -80,7 +90,19 @@ export default function Zemelapis({ zymekliai, linija = false, etikete, onPasiri
     if (!m || !g) return;
     g.clearLayers();
     const taskai = zymekliai.map((z) => L.latLng(z.platuma, z.ilguma));
-    if (linija && taskai.length > 1) L.polyline(taskai, { color: "#404040", weight: 3, dashArray: "6 6" }).addTo(g);
+    if (linija) {
+      // Kiekvienai grupei (dienai) – atskira linija lankymo tvarka
+      const grupes = new Map<string, { taskai: L.LatLng[]; spalva: string }>();
+      zymekliai.forEach((z, i) => {
+        const raktas = z.grupe ?? "";
+        const grupe = grupes.get(raktas) ?? { taskai: [], spalva: spalvos(z).remelis === "#ffffff" ? spalvos(z).fonas : spalvos(z).remelis };
+        grupe.taskai.push(taskai[i]);
+        grupes.set(raktas, grupe);
+      });
+      for (const grupe of grupes.values()) {
+        if (grupe.taskai.length > 1) L.polyline(grupe.taskai, { color: grupe.spalva, weight: 4, opacity: 0.85 }).addTo(g);
+      }
+    }
     zymekliai.forEach((z, i) => {
       L.marker(taskai[i], { icon: ikona(z), title: z.etikete, alt: z.etikete, keyboard: false, zIndexOffset: z.pasirinktas ? 1000 : 0 })
         .on("click", () => pasirinkti.current?.(z.id))

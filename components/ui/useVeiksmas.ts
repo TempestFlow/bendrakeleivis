@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useTrumpasPranesimas } from "@/components/ui/TrumpiPranesimai";
-import type { BalsavimoRezultatas } from "@/lib/veiksmai/pasiulymai";
+import type { MygtukoRezultatas } from "@/lib/veiksmai/rezultatas";
 
 /**
  * Mygtuko veiksmas (balsas, ištrynimas, pasirinkimas): kol vyksta užklausa, `vykdoma = true`
@@ -12,7 +12,7 @@ export function useVeiksmas() {
   const [vykdoma, pradeti] = useTransition();
   const rodyti = useTrumpasPranesimas();
 
-  function vykdyti(veiksmas: () => Promise<BalsavimoRezultatas>, poto?: () => void) {
+  function vykdyti(veiksmas: () => Promise<MygtukoRezultatas>, poto?: () => void) {
     pradeti(async () => {
       const rezultatas = await veiksmas();
       poto?.();

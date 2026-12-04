@@ -15,12 +15,11 @@ import { pasiulymoLaukai, pasiulymoSchema, type PasiulymoDuomenys } from "@/lib/
 import { laukuKlaidos } from "@/lib/schemos/paskyra";
 import { sukurtiSupabase } from "@/lib/supabase/server";
 import type { FormosBusena } from "@/lib/veiksmai/paskyros";
+import type { MygtukoRezultatas } from "@/lib/veiksmai/rezultatas";
 
-/** Mygtuko veiksmo rezultatas: trumpas pranešimas arba klaida. */
-export type BalsavimoRezultatas = { ok: true; pranesimas: string } | { ok: false; klaida: string };
 
 const idSchema = z.uuid();
-const nepavyko = (): BalsavimoRezultatas => ({ ok: false, klaida: t("bendra.nepavykoIssaugoti") });
+const nepavyko = (): MygtukoRezultatas => ({ ok: false, klaida: t("bendra.nepavykoIssaugoti") });
 
 async function naudotojas() {
   const n = await gautiPrisijungusi();
@@ -110,7 +109,7 @@ export async function keistiPasiulyma(_ankstesne: FormosBusena, formData: FormDa
 }
 
 /** „Ištrinti“ – pasiūlymas lieka su būsena „istrintas“ (N6.4). */
-export async function pasalintiPasiulyma(kelionesId: string, id: string): Promise<BalsavimoRezultatas> {
+export async function pasalintiPasiulyma(kelionesId: string, id: string): Promise<MygtukoRezultatas> {
   await naudotojas();
   if (!idSchema.safeParse(kelionesId).success || !idSchema.safeParse(id).success) return nepavyko();
   const supabase = await sukurtiSupabase();
@@ -135,7 +134,7 @@ export async function pasalintiPasiulyma(kelionesId: string, id: string): Promis
  * Balsas už vietą („uz“ / „pries“) arba už krypties ar datų variantą („uz“).
  * DB funkcija `balsuoti` įrašo balsą ir iškart perskaičiuoja rezultatą: grąžina naują būseną.
  */
-export async function balsuoti(kelionesId: string, pasiulymasId: string, reiksme: "uz" | "pries"): Promise<BalsavimoRezultatas> {
+export async function balsuoti(kelionesId: string, pasiulymasId: string, reiksme: "uz" | "pries"): Promise<MygtukoRezultatas> {
   const n = await naudotojas();
   if (reiksme !== "uz" && reiksme !== "pries") return nepavyko();
   const suvestine = await planuojamaKelione(n.id, kelionesId);
@@ -157,7 +156,7 @@ export async function balsuoti(kelionesId: string, pasiulymasId: string, reiksme
 }
 
 /** Lygiosios: organizatorius pasirenka vieną iš daugiausia balsų surinkusių variantų (taisyklė 11). */
-export async function pasirinktiLygiuju(kelionesId: string, pasiulymasId: string): Promise<BalsavimoRezultatas> {
+export async function pasirinktiLygiuju(kelionesId: string, pasiulymasId: string): Promise<MygtukoRezultatas> {
   const n = await naudotojas();
   const suvestine = await planuojamaKelione(n.id, kelionesId);
   const p = suvestine?.pasiulymai.find((x) => x.id === pasiulymasId);
