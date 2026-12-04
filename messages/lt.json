@@ -270,7 +270,12 @@
     "skoluNera": "Skolų nėra",
     "tuscia": "Kelionių dar nėra. Sukurkite naują kelionę arba įveskite draugo atsiųstą kvietimo kodą.",
     "kodasNeteisingas": "Įveskite 16 simbolių kvietimo kodą arba visą nuorodą",
-    "kodasNegalioja": "Kvietimas nebegalioja arba kodas neteisingas – paprašykite organizatoriaus naujo."
+    "kodasNegalioja": "Kvietimas nebegalioja arba kodas neteisingas – paprašykite organizatoriaus naujo.",
+    "naujosZinutes": {
+      "one": "{n} nauja žinutė",
+      "few": "{n} naujos žinutės",
+      "other": "{n} naujų žinučių"
+    }
   },
   "pranesimai": {
     "paskyraIstrinta": "Paskyra ištrinta",
@@ -279,7 +284,8 @@
     "kvietimasNebegalioja": "Kvietimas nebegalioja – prie kelionės prisijungti nepavyko.",
     "kelioneSukurta": "Kelionė sukurta – nusiųskite draugams kvietimo nuorodą",
     "pasiulymasPakeistas": "Pasiūlymas pakeistas",
-    "islaidaIssaugota": "Išlaida išsaugota"
+    "islaidaIssaugota": "Išlaida išsaugota",
+    "laiskuNepavyko": "Veiksmas atliktas, bet el. laiškų išsiųsti nepavyko – nariai pranešimą matys sistemoje."
   },
   "authKlaidos": {
     "invalid_credentials": "Neteisingas el. paštas arba slaptažodis",
@@ -421,9 +427,6 @@
     "antraste": "Kelionė nerasta",
     "tekstas": "Tokios kelionės nėra arba jūs nesate jos narys."
   },
-  "kuriama": {
-    "tekstas": "Šis langas dar kuriamas – jis atsiras kitame projekto etape."
-  },
   "apzvalga": {
     "puslapis": "Apžvalga",
     "uzbaigta": "Kelionė užbaigta {data}. Duomenis galima tik peržiūrėti.",
@@ -522,7 +525,34 @@
     "kvietimoMygtukas": "Prisijungti prie kelionės",
     "kvietimoGalioja": "Kvietimas galioja iki {data}. Jei paskyros dar neturite, užsiregistruoti galėsite atidarę nuorodą.",
     "kvietimoNeprase": "Jei šio kvietimo nelaukėte, laišką tiesiog ištrinkite.",
-    "paraste": "„Bendrakeleivis“ – kelionės planavimas kartu su draugais"
+    "paraste": "„Bendrakeleivis“ – kelionės planavimas kartu su draugais",
+    "atidarytiKelione": "Atidaryti kelionę",
+    "balsuoti": "Balsuoti",
+    "perziuretiIslaidas": "Peržiūrėti išlaidas",
+    "pasiulymoTema": "Naujas pasiūlymas kelionėje „{kelione}“",
+    "pasiulymoTekstas": "{autorius} pasiūlė: {pasiulymas}.",
+    "pasiulymoKomentaras": "Komentaras: {komentaras}",
+    "pasiulymoKviesti": "Balsuokite sistemoje – rezultatas paaiškės, kai balsuos visi nariai.",
+    "pasiulymasVieta": "{reiksme} ({diena} diena)",
+    "pasiulymasKryptis": "kryptis – {reiksme}",
+    "pasiulymasDatos": "datos – {reiksme}",
+    "rezultatuTema": "Balsavimo rezultatai kelionėje „{kelione}“",
+    "rezultatuTekstas": "Balsavimas baigtas:",
+    "vietaPriimta": "„{reiksme}“ priimtas ir įrašytas į dienų planą ({diena} diena) – už {uz}, prieš {pries}.",
+    "vietaAtmesta": "„{reiksme}“ atmestas – už {uz}, prieš {pries}.",
+    "kryptisIsrinkta": "Išrinkta kelionės kryptis: {reiksme}.",
+    "datosIsrinktos": "Išrinktos kelionės datos: {reiksme}.",
+    "pazymetasTema": "{moketojas} pažymėjo, kad grąžino {suma}",
+    "pazymetasTekstas": "{moketojas} pažymėjo, kad grąžino jums {suma} (kelionė „{kelione}“).",
+    "pazymetasKviesti": "Patvirtinkite, jei pinigus gavote, arba atmeskite, jei ne.",
+    "patvirtintasTema": "Atsiskaitymas patvirtintas: {suma}",
+    "patvirtintasTekstas": "{gavejas} patvirtino, kad gavo jūsų grąžintus {suma} (kelionė „{kelione}“).",
+    "atmestasTema": "Atsiskaitymas atmestas: {suma}",
+    "atmestasTekstas": "{gavejas} atmetė jūsų pažymėtą {suma} grąžinimą (kelionė „{kelione}“) – skola liko tokia pati.",
+    "atmestasPatarimas": "Jei pinigus tikrai pervedėte, aptarkite tai grupės pokalbyje.",
+    "priminimoTema": "Priminimas: laukia jūsų balso kelionėje „{kelione}“",
+    "priminimoTekstas": "Šie pasiūlymai jau dvi paras laukia jūsų balso:",
+    "priminimoPaaiskinimas": "Rezultatas paaiškės tik tada, kai balsuos visi nariai."
   },
   "pasiulymai": {
     "puslapis": "Pasiūlymai",
@@ -789,5 +819,40 @@
     "patvirtintas": "Atsiskaitymas patvirtintas",
     "atmestas": "Atsiskaitymas atmestas",
     "pastaba": "Skolininkas prie savo skolos mato mygtuką „Pažymėti, kad grąžinau“. Pinigai pervedami banke."
+  },
+  "pokalbis": {
+    "puslapis": "Pokalbis",
+    "antraste": "Grupės pokalbis",
+    "siandien": "Šiandien",
+    "vakar": "Vakar",
+    "jus": "Jūs",
+    "zinuteIstrinta": "Žinutė ištrinta",
+    "naujosZinutes": "Naujos žinutės ({n})",
+    "tuscia": "Žinučių dar nėra. Parašykite pirmą!",
+    "laukas": "Žinutė",
+    "vieta": "Rašykite žinutę…",
+    "skaitiklis": "{n} / 1000",
+    "siusti": "Siųsti",
+    "pastaba": "Naujos žinutės atsiranda be puslapio perkrovimo. Ištrinti galima tik savo žinutę.",
+    "klaviaturosPastaba": "Enter – siųsti, Shift + Enter – nauja eilutė.",
+    "uzbaigta": "Kelionė užbaigta – pokalbį galima tik skaityti.",
+    "istrintiZinute": "Ištrinti žinutę, išsiųstą {laikas}",
+    "trynimoAntraste": "Ištrinti žinutę?",
+    "trynimoTekstas": "Vietoje žinutės visi matys užrašą „Žinutė ištrinta“. Šio veiksmo atšaukti nebus galima.",
+    "istrinta": "Žinutė ištrinta",
+    "tusciaZinute": "Įrašykite žinutės tekstą",
+    "perIlga": "Žinutė per ilga – daugiausia 1000 simbolių",
+    "tikSavo": "Ištrinti galima tik savo žinutę",
+    "nepavykoIssiusti": "Nepavyko išsiųsti žinutės, bandykite dar kartą",
+    "zinute": "{autorius}, {laikas}: {tekstas}",
+    "artimiausiosVeiklos": "Artimiausios veiklos",
+    "veiklosEilute": "{diena} diena · {laikas}",
+    "veikluNera": "Dienų plane veiklų dar nėra.",
+    "visasPlanas": "Visas dienų planas",
+    "nariai": "Nariai ({n})"
+  },
+  "rysys": {
+    "nera": "Nėra ryšio su internetu – pakeitimai bus parodyti, kai ryšys atsiras.",
+    "atkurtas": "Ryšys atkurtas – duomenys atnaujinti"
   }
 }

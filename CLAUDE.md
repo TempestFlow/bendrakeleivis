@@ -42,7 +42,7 @@ Paleidimas kompiuteryje (taip parašyta D4): `npm install` → `npx supabase sta
 ## Aplinkos kintamieji (`.env.example` – be tikrų reikšmių)
 - Supabase adresas ir raktai (pavadinimus imk iš dabartinės Supabase dokumentacijos, pvz., `NEXT_PUBLIC_SUPABASE_URL`, viešas raktas `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` arba `…ANON_KEY`, serverio raktas `SUPABASE_SECRET_KEY` arba `…SERVICE_ROLE_KEY`).
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
-- `NEXT_PUBLIC_SITE_URL` (kvietimo nuorodoms), `CRON_SECRET` (priminimų užduočiai), `NOMINATIM_USER_AGENT` (pvz., `Bendrakeleivis/1.0 (kontaktinis el. paštas)`).
+- `NEXT_PUBLIC_SITE_URL` (kvietimo nuorodoms), `CRON_SECRET` (priminimų užduočiai), `PRIMINIMU_URL` (kur `pg_cron` kviečia užduotį; `npm run seed` įrašo į Supabase Vault), `NOMINATIM_USER_AGENT` (pvz., `Bendrakeleivis/1.0 (kontaktinis el. paštas)`).
 - Slapti raktai – tik aplinkos kintamuosiuose, niekada kode ar GitHub (N12.7). `.env.local` – `.gitignore`.
 
 ## Rolės ir teisės

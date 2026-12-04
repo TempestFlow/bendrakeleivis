@@ -12,6 +12,7 @@ import { kelionesSuvestine } from "@/lib/keliones";
 import { islaiduDuomenys } from "@/lib/islaiduDuomenys";
 import { nariuTvarka, nuskaitytiSuma } from "@/lib/islaidos";
 import { gautiPrisijungusi } from "@/lib/naudotojas";
+import { laiskuIspejimas, pranestiApieAtsiskaityma } from "@/lib/pranesimai";
 import { islaidosLaukai, islaidosSchema } from "@/lib/schemos/islaida";
 import { laukuKlaidos } from "@/lib/schemos/paskyra";
 import { balansaiCentais, likoPazymeti, pervedimai } from "@/lib/skolos";
@@ -139,16 +140,17 @@ export async function pazymetiGrazinima(kelionesId: string, gavejasId: string, s
   if (centai > liko) return { ok: false, klaida: t("islaidos.per_didele", { suma: eurais(liko / 100) }) };
 
   const supabase = await sukurtiSupabase();
-  const { error } = await supabase.rpc("pazymeti_atsiskaityma", {
+  const { data: atsiskaitymoId, error } = await supabase.rpc("pazymeti_atsiskaityma", {
     p_kelione_id: kelionesId,
     p_gavejas_id: gavejasId,
     p_suma: centai / 100,
   });
   if (error) return { ok: false, klaida: dbKlaida(error) };
 
-  // Gavėjui pranešama varpeliu ir skirtuko „Išlaidos“ skaitikliu (P3); el. laiškas – 8 etape
+  // Gavėjui pranešama varpeliu, skirtuko „Išlaidos“ skaitikliu ir el. laišku (P3)
   atnaujinti(kelionesId);
-  return { ok: true, pranesimas: t("islaidos.pazymeta") };
+  const pavyko = await pranestiApieAtsiskaityma(atsiskaitymoId as string, "pazymetas");
+  return { ok: true, pranesimas: t("islaidos.pazymeta"), ispejimas: laiskuIspejimas(pavyko) };
 }
 
 /** Patvirtinti arba atmesti gali TIK pinigų gavėjas (R7.2; tikrina DB funkcija). */
@@ -163,6 +165,8 @@ export async function atsakytiIAtsiskaityma(kelionesId: string, atsiskaitymoId: 
   });
   if (error) return { ok: false, klaida: dbKlaida(error) };
 
+  // Mokėtojui – el. laiškas apie patvirtinimą ar atmetimą (P3)
   atnaujinti(kelionesId);
-  return { ok: true, pranesimas: t(patvirtinti ? "islaidos.patvirtintas" : "islaidos.atmestas") };
+  const pavyko = await pranestiApieAtsiskaityma(atsiskaitymoId, patvirtinti ? "patvirtintas" : "atmestas");
+  return { ok: true, pranesimas: t(patvirtinti ? "islaidos.patvirtintas" : "islaidos.atmestas"), ispejimas: laiskuIspejimas(pavyko) };
 }

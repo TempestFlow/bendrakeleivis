@@ -104,3 +104,15 @@ export async function laiskas(elPastas: string): Promise<Laiskas> {
   }
   throw new Error(`Laiškas ${elPastas} negautas per 30 s`);
 }
+
+/** Kiek laiškų gavo nurodytas gavėjas (Mailpit). */
+export async function laiskuSkaicius(elPastas: string): Promise<number> {
+  const paieska = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${elPastas}"`)}&limit=1`);
+  const { messages_count } = (await paieska.json()) as { messages_count: number };
+  return messages_count;
+}
+
+/** Laukia, kol puslapio Supabase Realtime prenumerata prisijungs (žymė <html data-realtime>). */
+export async function lauktiRealtime(page: Page): Promise<void> {
+  await page.locator("html[data-realtime='prisijungta']").waitFor({ state: "attached", timeout: 10_000 });
+}

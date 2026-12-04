@@ -15,6 +15,7 @@ import {
 } from "@/lib/demesys";
 import { demesioRaktas, demesioTekstai } from "@/lib/demesioTekstai";
 import { juostosNaudotojas, type PrisijungesNaudotojas } from "@/lib/naudotojas";
+import type { ZinuciuLaikai } from "@/lib/zinutes";
 import { sukurtiSupabase } from "@/lib/supabase/server";
 
 export type KelionesSuvestine = {
@@ -29,6 +30,8 @@ export type KelionesSuvestine = {
   balansai: Map<string, number>;
   manoRole: "organizatorius" | "dalyvis";
   demesys: DemesioIrasas[];
+  /** Žinučių laikai naujų žinučių skaitikliui (pats skaičius – naršyklėje, pagal localStorage). */
+  zinutes: ZinuciuLaikai;
 };
 
 function tikrinti<T>(rezultatas: { data: T | null; error: { message: string } | null }): T {
@@ -45,7 +48,7 @@ export const manoKelioniuSuvestine = cache(async (naudotojasId: string): Promise
   if (narystes.length === 0) return [];
   const idai = narystes.map((n) => n.kelione_id);
 
-  const [keliones, nariai, pasiulymai, atsiskaitymai, balansai] = await Promise.all([
+  const [keliones, nariai, pasiulymai, atsiskaitymai, balansai, zinutes] = await Promise.all([
     supabase
       .from("kelione")
       .select("id, pavadinimas, organizatorius_id, kryptis, pradzios_data, pabaigos_data, busena, uzbaigimo_data")
@@ -69,6 +72,8 @@ export const manoKelioniuSuvestine = cache(async (naudotojasId: string): Promise
       .eq("busena", "laukia")
       .order("data"),
     supabase.from("nariu_balansai").select("kelione_id, naudotojas_id, balansas").in("kelione_id", idai),
+    // Tik laikai ir autoriai – tekstų skaitikliams nereikia
+    supabase.from("pokalbio_zinute").select("kelione_id, autorius_id, issiusta").in("kelione_id", idai).order("issiusta"),
   ]);
 
   type NarysDb = {
@@ -99,6 +104,7 @@ export const manoKelioniuSuvestine = cache(async (naudotojasId: string): Promise
   const pasiulymuEilutes = tikrinti(pasiulymai) as unknown as PasiulymasDb[];
   const atsiskaitymuEilutes = tikrinti(atsiskaitymai) as AtsiskaitymasDb[];
   const balansuEilutes = tikrinti(balansai) as { kelione_id: string; naudotojas_id: string; balansas: number }[];
+  const zinuciuEilutes = tikrinti(zinutes) as { kelione_id: string; autorius_id: string; issiusta: string }[];
   const roles = new Map(narystes.map((n) => [n.kelione_id, n.role]));
 
   return (tikrinti(keliones) as Record<string, string | null>[]).map((k) => {
@@ -143,6 +149,9 @@ export const manoKelioniuSuvestine = cache(async (naudotojasId: string): Promise
       busena: a.busena,
     }));
 
+    const zinutesK = sios(zinuciuEilutes);
+    const savo = zinutesK.filter((z) => z.autorius_id === naudotojasId);
+
     return {
       kelione,
       nariai: nariaiK,
@@ -151,6 +160,11 @@ export const manoKelioniuSuvestine = cache(async (naudotojasId: string): Promise
       balansai: new Map(sios(balansuEilutes).map((b) => [b.naudotojas_id, Number(b.balansas)])),
       manoRole: roles.get(kelione.id) ?? "dalyvis",
       demesys: demesioIrasai({ kelione, nariai: nariaiK, pasiulymai: pasiulymaiK, atsiskaitymai: atsiskaitymaiK, naudotojasId }),
+      zinutes: {
+        kitu: zinutesK.filter((z) => z.autorius_id !== naudotojasId).map((z) => z.issiusta),
+        savoPaskutine: savo.at(-1)?.issiusta ?? null,
+        prisijungimas: nariaiK.find((n) => n.naudotojasId === naudotojasId)?.prisijungimoData ?? null,
+      },
     };
   });
 });

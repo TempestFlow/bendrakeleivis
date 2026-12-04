@@ -190,7 +190,8 @@ grant insert (kelione_id, tipas, reiksme, komentaras, platuma, ilguma, diena) on
 grant update (reiksme, komentaras, platuma, ilguma, diena, busena) on public.pasiulymas to authenticated;
 grant update (diena, eiles_nr, laikas), delete on public.dienu_plano_irasas to authenticated;
 grant delete on public.islaida to authenticated;
-grant insert (kelione_id, tekstas) on public.pokalbio_zinute to authenticated;
+-- id – iš formos: pakartotinai išsiuntus tą pačią žinutę antra nesukuriama (N11.4)
+grant insert (id, kelione_id, tekstas) on public.pokalbio_zinute to authenticated;
 grant update (busena) on public.pokalbio_zinute to authenticated;
 
 -- ---------------------------------------------------------------------

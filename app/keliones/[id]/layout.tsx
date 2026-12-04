@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { KelionesAntraste } from "@/components/isdestymas/KelionesAntraste";
 import { KelionesSkirtukai } from "@/components/isdestymas/KelionesSkirtukai";
+import { RealausLaikoAtnaujinimas } from "@/components/isdestymas/RealausLaikoAtnaujinimas";
 import { VirsutineJuosta } from "@/components/isdestymas/VirsutineJuosta";
 import { aktyvusNariai, datuBalsavimas, skirtukuSkaitikliai } from "@/lib/demesys";
 import { kelionesSuvestine, virsutinesJuostosDuomenys } from "@/lib/keliones";
@@ -38,8 +39,9 @@ export default async function KelionesIsdestymas({ children, params }: Savybes) 
           galiPakviesti: suvestine.manoRole === "organizatorius" && kelione.busena === "planuojama",
         }}
       />
-      {/* Naujų žinučių skaitiklis atsiras kartu su pokalbiu (8 etapas) */}
-      <KelionesSkirtukai kelionesId={kelione.id} skaitikliai={{ ...skirtukuSkaitikliai(suvestine.demesys), pokalbis: 0 }} />
+      <KelionesSkirtukai kelionesId={kelione.id} skaitikliai={skirtukuSkaitikliai(suvestine.demesys)} zinutes={suvestine.zinutes} />
+      {/* Kitų narių pakeitimai parodomi be perkrovimo (N5.2), nutrūkus ryšiui – įspėjimas (N11.6) */}
+      <RealausLaikoAtnaujinimas kelionesId={kelione.id} />
       {children}
     </>
   );

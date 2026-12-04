@@ -57,4 +57,16 @@ test.describe("Telefono ekranas", () => {
     await expect(page.getByRole("group", { name: "1 diena" })).toBeVisible();
     await beHorizontalausSlinkimo(page);
   });
+
+  test("TA53 Pokalbis 360 px ekrane: žinutės, laukas ir „Siųsti“ telpa, ilgas žodis nelaužo išdėstymo", async ({ page }) => {
+    await atkurti();
+    await prisijungti(page, "egle");
+    await page.goto(`/keliones/${KELIONES.roma}/pokalbis`);
+    await expect(page.getByRole("log")).toContainText("Aš už liepos datas – birželį dirbu.");
+    await page.getByRole("textbox", { name: "Žinutė" }).fill("Ilgas" + "a".repeat(200));
+    await page.getByRole("button", { name: "Siųsti" }).click();
+    await expect(page.getByRole("log")).toContainText("Ilgasaaaa");
+    await expect(page.getByRole("navigation", { name: "Kelionės skirtukai" }).last()).toBeVisible();
+    await beHorizontalausSlinkimo(page);
+  });
 });
