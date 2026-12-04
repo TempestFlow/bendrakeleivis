@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, LayoutDashboard, MessageCircle, Vote, Wallet, type LucideIcon } from "lucide-react";
 import { Skaitiklis } from "@/components/ui/Skaitiklis";
+import { useMatytaIki } from "@/components/zinutes/useMatytaIki";
 import { t } from "@/lib/i18n";
+import { naujuSkaicius, type ZinuciuLaikai } from "@/lib/zinutes";
 
-export type SkirtukuSkaitikliai = { pasiulymai: number; islaidos: number; pokalbis: number };
+export type SkirtukuSkaitikliai = { pasiulymai: number; islaidos: number; pokalbis?: number };
 
 type Skirtukas = { kelias: string; pavadinimas: string; trumpas: string; Ikona: LucideIcon; kiekis: number };
 
@@ -14,16 +16,29 @@ type Skirtukas = { kelias: string; pavadinimas: string; trumpas: string; Ikona: 
  * Kelionės skirtukai su skaitikliais. Kompiuteryje – skirtukai po antrašte,
  * telefone (< 768 px) – apatinė juosta su piktogramomis (17 maketas).
  */
-export function KelionesSkirtukai({ kelionesId, skaitikliai }: { kelionesId: string; skaitikliai: SkirtukuSkaitikliai }) {
+export function KelionesSkirtukai({
+  kelionesId,
+  skaitikliai,
+  zinutes,
+}: {
+  kelionesId: string;
+  skaitikliai: SkirtukuSkaitikliai;
+  /** Žinučių laikai – naujų žinučių skaičius skaičiuojamas čia, pagal naršyklės localStorage. */
+  zinutes?: ZinuciuLaikai;
+}) {
   const kelias = usePathname();
   const bazinis = `/keliones/${kelionesId}`;
+  const matyta = useMatytaIki(kelionesId);
+  // Atidarytame pokalbyje visos žinutės matomos – skaitiklio nerodome (15 maketas)
+  const pokalbyje = kelias.startsWith(`${bazinis}/pokalbis`);
+  const naujosZinutes = pokalbyje ? 0 : zinutes ? naujuSkaicius(zinutes, matyta) : (skaitikliai.pokalbis ?? 0);
 
   const skirtukai: Skirtukas[] = [
     { kelias: "", pavadinimas: t("skirtukai.apzvalga"), trumpas: t("skirtukai.apzvalga"), Ikona: LayoutDashboard, kiekis: 0 },
     { kelias: "/pasiulymai", pavadinimas: t("skirtukai.pasiulymai"), trumpas: t("skirtukai.pasiulymai"), Ikona: Vote, kiekis: skaitikliai.pasiulymai },
     { kelias: "/planas", pavadinimas: t("skirtukai.dienuPlanas"), trumpas: t("skirtukai.planas"), Ikona: CalendarDays, kiekis: 0 },
     { kelias: "/islaidos", pavadinimas: t("skirtukai.islaidos"), trumpas: t("skirtukai.islaidos"), Ikona: Wallet, kiekis: skaitikliai.islaidos },
-    { kelias: "/pokalbis", pavadinimas: t("skirtukai.pokalbis"), trumpas: t("skirtukai.pokalbis"), Ikona: MessageCircle, kiekis: skaitikliai.pokalbis },
+    { kelias: "/pokalbis", pavadinimas: t("skirtukai.pokalbis"), trumpas: t("skirtukai.pokalbis"), Ikona: MessageCircle, kiekis: naujosZinutes },
   ];
 
   const aktyvus = (s: Skirtukas) => (s.kelias === "" ? kelias === bazinis : kelias.startsWith(bazinis + s.kelias));

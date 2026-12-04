@@ -85,6 +85,7 @@ export function PasiulymoForma({ kelionesId, galimi, dienos, pradinisTipas, reda
   useEffect(() => {
     if (busena !== ankstesne.current && busena.pranesimas) {
       rodyti(busena.pranesimas);
+      if (busena.ispejimas) rodyti(busena.ispejimas, "ispejimas");
       setLaukai((l) => ({ ...pradiniaiLaukai(null), diena: l.diena }));
       setPaieska("");
       setRezultatai(null);

@@ -56,7 +56,8 @@ Visi išvardyti [`.env.example`](.env.example). Slapti raktai laikomi tik `.env.
 | `SUPABASE_SECRET_KEY` | slaptas serverio raktas (apeina RLS – tik serveryje) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | el. laiškų siuntimas |
 | `NEXT_PUBLIC_SITE_URL` | svetainės adresas kvietimų nuorodoms |
-| `CRON_SECRET` | priminimų užduoties apsauga |
+| `CRON_SECRET` | priminimų užduoties apsauga (`/api/cron/priminimai`) |
+| `PRIMINIMU_URL` | kur duomenų bazės `pg_cron` kviečia priminimų užduotį (numatyta `http://host.docker.internal:3000/api/cron/priminimai`) |
 | `NOMINATIM_USER_AGENT` | programos pavadinimas ir kontaktas Nominatim užklausoms |
 | `LOGIN_LOCK_MINUTES` | užrakto po 5 nesėkmingų prisijungimų trukmė (numatyta 15) |
 
@@ -165,8 +166,48 @@ tests/unit, tests/api, tests/e2e
 - **Išlaida** – nauja (`?nauja=1`) arba keičiama (`?keisti=<id>`) toje pačioje formoje. Keisti ir trinti gali tik ją įvedęs narys (RLS ir `issaugoti_islaida`). Ištrynimas – su patvirtinimo langu.
 - **Atsiskaitymas:**
   - skolininkas prie savo pervedimo spaudžia „Pažymėti, kad grąžinau“ ir įveda sumą (pagal nutylėjimą – visa likusi);
-  - gavėjas mato kortelę su „Patvirtinti“ ir „Atmesti“, skirtuko „Išlaidos“ skaitiklį ir pranešimą varpelyje;
-  - el. laiškas gavėjui – 8 etape, kartu su kitais laiškais.
+  - gavėjas mato kortelę su „Patvirtinti“ ir „Atmesti“, skirtuko „Išlaidos“ skaitiklį, pranešimą varpelyje ir gauna el. laišką;
+  - patvirtinus ar atmetus el. laišką gauna mokėtojas.
+
+## Pokalbis
+
+- **Langas** `/keliones/[id]/pokalbis` (15 maketas): kairėje – žinutės ir siuntimo laukas, dešinėje (tik kompiuteryje) – „Reikia jūsų dėmesio“, dvi artimiausios veiklos ir nariai.
+- Savo žinutės – dešinėje („Jūs · 10:47“) su šiukšliadėže, kitų – kairėje su inicialu ir vardu. Dienos žymė – „Šiandien“, „Vakar“ arba data.
+- Laukas – iki 1000 simbolių (`maxLength`), skaitiklis „0 / 1000“; tuščios žinutės išsiųsti negalima. Enter – siųsti, Shift + Enter – nauja eilutė.
+- Ištrynus žinutę eilutė lieka su būsena `istrinta`, visi mato „Žinutė ištrinta“, o jos tekstas į naršyklę nebesiunčiamas.
+- Tekstas visada rodomas kaip tekstas – React jį ekranuoja (jokio `dangerouslySetInnerHTML`, TA48).
+- **Naujos žinutės.** Pranešimų lentelės modelyje nėra, todėl laikas, iki kurio žinutės perskaitytos, saugomas naršyklės `localStorage` (`bendrakeleivis.matyta.<kelionės id>`, `lib/zinutes.ts`). Iš jo skaičiuojami skirtuko „Pokalbis“ skaitiklis, eilutė „2 naujos žinutės“ kortelėje „Mano kelionės“ ir pokalbio linija „Naujos žinutės (N)“. Atidarius pokalbį visos žinutės pažymimos perskaitytomis.
+
+## Realaus laiko atnaujinimai
+
+- `components/isdestymas/RealausLaikoAtnaujinimas.tsx` (kelionės išdėstyme) prenumeruoja Supabase Realtime šios kelionės lentelių pakeitimus: žinutes, pasiūlymus, balsus, planą, išlaidas, atsiskaitymus, narius, rezervacijas ir pačią kelionę.
+- Gavus įvykį iškviečiamas `router.refresh()` – serveris iš naujo paima duomenis, ir atsinaujina bet kuris atidarytas langas (skaitikliai, varpelis, balsai, išlaidos, žinutės). Formose įvesti duomenys išlieka. Keli įvykiai iš eilės sujungiami į vieną atnaujinimą (150 ms).
+- Realtime taiko RLS, todėl naudotojas gauna tik tų kelionių pakeitimus, kurias pats mato.
+- Nutrūkus interneto ryšiui viršuje rodomas įspėjimas; ryšiui atsiradus duomenys atnaujinami ir rodoma „Ryšys atkurtas“ (N11.6).
+
+## Pranešimai ir el. laiškai
+
+- **Sistemoje** (P3): varpelis ir skirtukų skaitikliai skaičiuojami iš esamų duomenų (`lib/demesys.ts`), naujų žinučių – iš `localStorage`. Žinutės varpelyje neskaičiuojamos (kaip maketuose, kur varpelis rodo 3).
+- **El. paštu** (`lib/pranesimai.ts`, šablonai – `lib/laiskai.ts`):
+  - naujas pasiūlymas – kitiems aktyviems nariams;
+  - balsavimo rezultatai – visiems nariams. Rezultatą nustato DB, todėl veiksmas prieš save įsimena balsuojamus pasiūlymus, o po jo praneša apie tuos, kurie tapo „priimtas“ ar „atmestas“. Taip pranešama ir tada, kai balsavimą užbaigia nario pašalinimas, paskyros blokavimas ar ištrynimas, varianto ištrynimas ar lygiųjų pasirinkimas;
+  - atsiskaitymai – gavėjui (pažymėta) ir mokėtojui (patvirtinta / atmesta);
+  - žinutėms laiškų nėra.
+- Laiškų gavėjų el. paštų kiti nariai per RLS nemato, todėl jie imami serverio klientu – tik aktyvūs nariai su aktyvia paskyra.
+- **Nepavykus išsiųsti** (N7.4): `lib/pastas.ts` bando iki 3 kartų ir rašo klaidą į žurnalą, veiksmas lieka atliktas, o naudotojas mato įspėjimą „Veiksmas atliktas, bet el. laiškų išsiųsti nepavyko…“.
+
+## Priminimų užduotis (P4)
+
+- Migracija `…_priminimai.sql` įjungia `pg_cron` ir `pg_net` ir sukuria užduotį `priminimai` (`0 * * * *` – kas valandą). Ji kviečia `public.paleisti_priminimus()`, o ši – HTTP POST į `/api/cron/priminimai` su antrašte `Authorization: Bearer <CRON_SECRET>`.
+- Adresas ir raktas migracijoje nesaugomi: `npm run seed` juos įrašo į Supabase Vault (užšifruotą paslapčių saugyklą) iš `.env.local` (`CRON_SECRET`, `PRIMINIMU_URL`). Iš Docker konteinerio `localhost` yra pats konteineris, todėl numatytasis adresas – `http://host.docker.internal:3000/…`.
+- Maršrutas (`lib/priminimai.ts`) paima vis dar balsuojamus pasiūlymus, sukurtus prieš 48–49 val., ir nebalsavusiems nariams siunčia po vieną laišką kiekvienai kelionei. Krypčiai ir datoms „nebalsavęs“ – nebalsavęs už nė vieną variantą.
+- **Paleisti ranka** (TA43):
+  ```bash
+  curl -X POST -H "Authorization: Bearer <CRON_SECRET>" http://localhost:3000/api/cron/priminimai
+  # arba duomenų bazėje (per pg_net, kaip pg_cron):
+  docker exec supabase_db_bendrakeleivis psql -U postgres -c "select public.paleisti_priminimus();"
+  ```
+  Atsakymas – `{"issiusta": N}`; be teisingo rakto – 401. Laiškus galima pamatyti Mailpit (http://localhost:54324).
 
 ## Duomenų bazė
 
@@ -189,6 +230,7 @@ Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supa
 | `pasalinti_nari` | tik organizatorius; tik atsiskaičiusio nario (balansas 0, nėra laukiančių atsiskaitymų) |
 | `uzbaigti_kelione` | kelionė tampa tik peržiūrai |
 | `pazymeti_prisijungima` | atnaujina paskutinio prisijungimo laiką |
+| `paleisti_priminimus`, `nustatyti_priminimus` | priminimų užduotis (`…_priminimai.sql`): kvietimas per `pg_net` ir adreso bei rakto įrašymas į Vault – tik serverio raktui |
 
 Trigeriai: `sukurti_naudotoja` (atsiradus `auth.users` eilutei sukuriamas `naudotojas`), balsavimų perskaičiavimas pasikeitus nariams ar paskyros būsenai, krypties ir datų siūlymo draudimas po išrinkimo.
 
@@ -240,6 +282,12 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 30. Išlaidos data įvedama tekstu formatu MMMM-MM-DD (kaip kelionės datos). Pagal nutylėjimą – šiandiena Lietuvos laiku.
 31. Jei išlaida pakeičiama ar ištrinama jau pažymėjus atsiskaitymą, laukiantis atsiskaitymas lieka. Gavėjas jį gali patvirtinti arba atmesti. Pervedimų sąraše tokia pora rodoma ir tada, kai siūlomo pervedimo nebėra.
 32. Formoje mokėtoju ir dalyviais galima pasirinkti tik aktyvius narius. Keičiant seną išlaidą, joje buvę jau pašalinti nariai lieka sąraše.
+33. Dvigubo pateikimo apsauga žinutėms (N11.4): žinutės id sugeneruoja naršyklė. Jei ta pati užklausa ateina du kartus, DB atmeta antrą (pirminis raktas), o serveris tai laiko sėkme. Tam `authenticated` rolei leista įrašyti stulpelį `pokalbio_zinute.id`.
+34. Realaus laiko atnaujinimai – `router.refresh()` (serverio duomenys iš naujo), o ne kiekvieno lango atskiras būsenos tvarkymas: mažiau kodo ir visi skaitikliai visada teisingi.
+35. Linija „Naujos žinutės (N)“ nustatoma atidarius pokalbį ir nesikeičia, kol langas atidarytas. Tuo metu atėjusios žinutės laikomos perskaitytomis.
+36. Laiškai keliems gavėjams siunčiami lygiagrečiai. Jei nepavyko bent vienam, rodomas vienas įspėjimas. Administratoriui blokuojant paskyrą laiškų klaida nerodoma, tik įrašoma į žurnalą.
+37. Priminimų langas skaičiuojamas nuo pilnos valandos (užduotis 14:00:07 ima pasiūlymus, sukurtus [12:00; 13:00) prieš dvi paras). Kas valandą vykdoma užduotis kiekvieną pasiūlymą paima lygiai vieną kartą – nereikia stulpelio „priminta“. Ranka toje pačioje valandoje paleista užduotis tuos pačius priminimus išsiųstų dar kartą.
+38. Prisijungus prie kelionės per kvietimą balsavimo rezultatas nesikeičia (atsiranda naujas balsuotojas), todėl tada laiškų apie rezultatus nėra.
 
 ## Nukrypimai nuo D3
 

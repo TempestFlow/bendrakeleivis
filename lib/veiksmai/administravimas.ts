@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { t } from "@/lib/i18n";
 import { gautiPrisijungusi } from "@/lib/naudotojas";
+import { balsuojamiPasiulymai, naudotojoKeliones, pranestiApieRezultatus } from "@/lib/pranesimai";
 import { sukurtiAdminSupabase } from "@/lib/supabase/admin";
 
 export type BlokavimoRezultatas = { ok: true } | { ok: false; klaida: string };
@@ -28,6 +29,8 @@ export async function blokuotiPaskyra(naudotojoId: string): Promise<BlokavimoRez
     return nepavyko;
   }
 
+  // Užblokuotas narys nebebalsuoja – jo kelionėse balsavimai gali baigtis (taisyklė 12)
+  const balsuojami = await balsuojamiPasiulymai(await naudotojoKeliones(naudotojoId));
   const admin = sukurtiAdminSupabase();
   const { data: atnaujinta, error } = await admin
     .from("naudotojas")
@@ -44,6 +47,8 @@ export async function blokuotiPaskyra(naudotojoId: string): Promise<BlokavimoRez
     console.error("Auth draudimo nustatyti nepavyko:", draudimas.error.message);
   }
 
+  // Laiškų klaida administratoriui nerodoma – ji įrašoma į žurnalą (blokavimas vis tiek atliktas)
+  await pranestiApieRezultatus(balsuojami);
   revalidatePath("/admin/paskyros");
   return { ok: true };
 }

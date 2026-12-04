@@ -11,6 +11,7 @@ import { t } from "@/lib/i18n";
 import { dbKlaida } from "@/lib/klaidos";
 import { kelionesSuvestine } from "@/lib/keliones";
 import { gautiPrisijungusi } from "@/lib/naudotojas";
+import { balsuojamiPasiulymai, laiskuIspejimas, pranestiApiePasiulyma, pranestiApieRezultatus } from "@/lib/pranesimai";
 import { pasiulymoLaukai, pasiulymoSchema, type PasiulymoDuomenys } from "@/lib/schemos/pasiulymas";
 import { laukuKlaidos } from "@/lib/schemos/paskyra";
 import { sukurtiSupabase } from "@/lib/supabase/server";
@@ -73,9 +74,11 @@ export async function pateiktiPasiulyma(_ankstesne: FormosBusena, formData: Form
   const { error } = await supabase.from("pasiulymas").insert({ kelione_id: kelionesId, ...p });
   if (error) return { bendraKlaida: dbKlaida(error) };
 
-  // Nariams pranešama varpeliu ir skirtukų skaitikliais – jie skaičiuojami iš duomenų (P3)
+  // Sistemoje nariams pranešama varpeliu ir skirtukų skaitikliais (jie skaičiuojami iš duomenų),
+  // el. paštu – laišku kitiems nariams (P3, TA42)
   atnaujinti(kelionesId);
-  return { pranesimas: t("pasiulymai.pateiktas") };
+  const pavyko = await pranestiApiePasiulyma(kelionesId, n.id, p);
+  return { pranesimas: t("pasiulymai.pateiktas"), ispejimas: laiskuIspejimas(pavyko) };
 }
 
 export async function keistiPasiulyma(_ankstesne: FormosBusena, formData: FormData): Promise<FormosBusena> {
@@ -112,6 +115,8 @@ export async function keistiPasiulyma(_ankstesne: FormosBusena, formData: FormDa
 export async function pasalintiPasiulyma(kelionesId: string, id: string): Promise<MygtukoRezultatas> {
   await naudotojas();
   if (!idSchema.safeParse(kelionesId).success || !idSchema.safeParse(id).success) return nepavyko();
+  // Ištrynus krypties ar datų variantą apklausa gali baigtis – tada pranešama el. paštu
+  const balsuojami = await balsuojamiPasiulymai([kelionesId]);
   const supabase = await sukurtiSupabase();
   // RLS leidžia tik autoriui ir tik kol balsuojama – kitaip atnaujinama 0 eilučių
   const { data, error } = await supabase
@@ -123,7 +128,8 @@ export async function pasalintiPasiulyma(kelionesId: string, id: string): Promis
   if (error) return { ok: false, klaida: dbKlaida(error) };
   if (!data?.length) return { ok: false, klaida: t("pasiulymai.keistiNebegalima") };
   atnaujinti(kelionesId);
-  return { ok: true, pranesimas: t("pasiulymai.pasalintas") };
+  const pavyko = await pranestiApieRezultatus(balsuojami);
+  return { ok: true, pranesimas: t("pasiulymai.pasalintas"), ispejimas: laiskuIspejimas(pavyko) };
 }
 
 // ---------------------------------------------------------------------
@@ -141,18 +147,21 @@ export async function balsuoti(kelionesId: string, pasiulymasId: string, reiksme
   const p = suvestine?.pasiulymai.find((x) => x.id === pasiulymasId);
   if (!suvestine || !p) return { ok: false, klaida: t("dbKlaidos.pasiulymas_nerastas") };
 
+  const balsuojami = await balsuojamiPasiulymai([kelionesId]);
   const supabase = await sukurtiSupabase();
   const { data: busena, error } = await supabase.rpc("balsuoti", { p_pasiulymas_id: pasiulymasId, p_reiksme: reiksme });
   if (error) return { ok: false, klaida: dbKlaida(error) };
   atnaujinti(kelionesId);
+  // Jei balsavo visi – rezultatas el. paštu visiems nariams (P3)
+  const ispejimas = laiskuIspejimas(await pranestiApieRezultatus(balsuojami));
 
   if (p.tipas === "vieta") {
-    if (busena === "priimtas") return { ok: true, pranesimas: t("pasiulymai.priimtasIPlana", { pavadinimas: p.reiksme }) };
-    if (busena === "atmestas") return { ok: true, pranesimas: t("pasiulymai.atmestas", { pavadinimas: p.reiksme }) };
+    if (busena === "priimtas") return { ok: true, pranesimas: t("pasiulymai.priimtasIPlana", { pavadinimas: p.reiksme }), ispejimas };
+    if (busena === "atmestas") return { ok: true, pranesimas: t("pasiulymai.atmestas", { pavadinimas: p.reiksme }), ispejimas };
   } else if (busena === "priimtas") {
-    return { ok: true, pranesimas: t(p.tipas === "kryptis" ? "pasiulymai.kryptisIsrinkta" : "pasiulymai.datosIsrinktos") };
+    return { ok: true, pranesimas: t(p.tipas === "kryptis" ? "pasiulymai.kryptisIsrinkta" : "pasiulymai.datosIsrinktos"), ispejimas };
   }
-  return { ok: true, pranesimas: t("pasiulymai.balsasUzskaitytas") };
+  return { ok: true, pranesimas: t("pasiulymai.balsasUzskaitytas"), ispejimas };
 }
 
 /** Lygiosios: organizatorius pasirenka vieną iš daugiausia balsų surinkusių variantų (taisyklė 11). */
@@ -163,9 +172,11 @@ export async function pasirinktiLygiuju(kelionesId: string, pasiulymasId: string
   if (!suvestine || !p) return { ok: false, klaida: t("dbKlaidos.pasiulymas_nerastas") };
   if (suvestine.manoRole !== "organizatorius") return { ok: false, klaida: t("dbKlaidos.ne_organizatorius") };
 
+  const balsuojami = await balsuojamiPasiulymai([kelionesId]);
   const supabase = await sukurtiSupabase();
   const { error } = await supabase.rpc("pasirinkti_lygiuju_varianta", { p_pasiulymas_id: pasiulymasId });
   if (error) return { ok: false, klaida: dbKlaida(error) };
   atnaujinti(kelionesId);
-  return { ok: true, pranesimas: t(p.tipas === "kryptis" ? "pasiulymai.kryptisIsrinkta" : "pasiulymai.datosIsrinktos") };
+  const ispejimas = laiskuIspejimas(await pranestiApieRezultatus(balsuojami));
+  return { ok: true, pranesimas: t(p.tipas === "kryptis" ? "pasiulymai.kryptisIsrinkta" : "pasiulymai.datosIsrinktos"), ispejimas };
 }

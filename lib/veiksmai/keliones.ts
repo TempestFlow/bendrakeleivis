@@ -13,13 +13,14 @@ import { kodasIsTeksto, sukurtiKvietimoKoda } from "@/lib/kvietimoKodas";
 import { kvietimoLaiskas } from "@/lib/laiskai";
 import { gautiPrisijungusi } from "@/lib/naudotojas";
 import { siustiLaiska } from "@/lib/pastas";
+import { balsuojamiPasiulymai, laiskuIspejimas, pranestiApieRezultatus } from "@/lib/pranesimai";
 import { kvietimoElPastoSchema, naujosKelionesSchema, rezervacijosSchema } from "@/lib/schemos/kelione";
 import { laukuKlaidos } from "@/lib/schemos/paskyra";
 import { sukurtiSupabase } from "@/lib/supabase/server";
 import type { FormosBusena } from "@/lib/veiksmai/paskyros";
 
 /** Mygtuko veiksmo rezultatas (be formos): pavyko arba klaidos tekstas. */
-export type VeiksmoRezultatas = { ok: true } | { ok: false; klaida: string };
+export type VeiksmoRezultatas = { ok: true; ispejimas?: string } | { ok: false; klaida: string };
 
 /** Kvietimo formai – dar ir įspėjimas, jei kvietimas sukurtas, bet laiško išsiųsti nepavyko (N7.4). */
 export type KvietimoBusena = FormosBusena & { ispejimas?: string };
@@ -235,12 +236,14 @@ export async function pasalintiRezervacija(kelionesId: string, rezervacijosId: s
 export async function pasalintiNari(kelionesId: string, naudotojasId: string): Promise<VeiksmoRezultatas> {
   await naudotojas();
   if (!idSchema.safeParse(kelionesId).success || !idSchema.safeParse(naudotojasId).success) return nepavyko();
+  // Pašalinus nebalsavusį narį balsavimas gali baigtis (taisyklė 12) – tada pranešama el. paštu
+  const balsuojami = await balsuojamiPasiulymai([kelionesId]);
   const supabase = await sukurtiSupabase();
   // Funkcija pati tikrina: tik organizatorius, ne save, narys atsiskaitęs (balansas 0, nėra laukiančių atsiskaitymų)
   const { error } = await supabase.rpc("pasalinti_nari", { p_kelione_id: kelionesId, p_naudotojas_id: naudotojasId });
   if (error) return { ok: false, klaida: dbKlaida(error) };
   atnaujinti(kelionesId);
-  return { ok: true };
+  return { ok: true, ispejimas: laiskuIspejimas(await pranestiApieRezultatus(balsuojami)) };
 }
 
 export async function uzbaigtiKelione(kelionesId: string): Promise<VeiksmoRezultatas> {

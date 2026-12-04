@@ -33,7 +33,10 @@ export function NariuKortele({ kelionesId, nariai, galiSalinti }: Savybes) {
     pradeti(async () => {
       const rezultatas = await pasalintiNari(kelionesId, salinamas.id);
       setSalinamas(null);
-      if (rezultatas.ok) rodyti(t("nariai.pasalintas"));
+      if (rezultatas.ok) {
+        rodyti(t("nariai.pasalintas"));
+        if (rezultatas.ispejimas) rodyti(rezultatas.ispejimas, "ispejimas");
+      }
       else rodyti(rezultatas.klaida, "klaida");
     });
   }

@@ -7,6 +7,7 @@ import { aktyvusNariai, skirtukuSkaitikliai } from "@/lib/demesys";
 import { datuIntervalas, suma } from "@/lib/formatai";
 import { t } from "@/lib/i18n";
 import type { KelionesSuvestine } from "@/lib/keliones";
+import { NaujuZinuciuEilute } from "./NaujuZinuciuEilute";
 
 /** „Roma · datos renkamos“, „Kryptis ir datos renkamos“, „Ryga · 2026-08-01 – 2026-08-03“. */
 export function kryptisIrDatos(k: KelionesSuvestine["kelione"]): string {
@@ -54,6 +55,7 @@ export function KelionesKortele({ suvestine, naudotojasId }: { suvestine: Kelion
                 ? t("keliones.jusTuriteGrazinti", { suma: suma(-balansas) })
                 : t("keliones.skoluNera")}
           </li>
+          <NaujuZinuciuEilute kelionesId={kelione.id} zinutes={suvestine.zinutes} />
         </ul>
         <div className="mt-auto flex justify-end pt-4">
           <Link

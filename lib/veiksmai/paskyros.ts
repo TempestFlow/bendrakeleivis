@@ -20,6 +20,7 @@ import {
   vardoSchema,
   type LaukuKlaidos,
 } from "@/lib/schemos/paskyra";
+import { balsuojamiPasiulymai, naudotojoKeliones, pranestiApieRezultatus } from "@/lib/pranesimai";
 import { sukurtiAdminSupabase } from "@/lib/supabase/admin";
 import { sukurtiSupabase } from "@/lib/supabase/server";
 import { ISVALYTA, likoMinuciu, poNesekmingoBandymo, reikiaIsvalyti, uzraktoTrukme, type UzraktoBusena } from "@/lib/uzraktas";
@@ -29,6 +30,8 @@ export type FormosBusena = {
   klaidos?: LaukuKlaidos;
   bendraKlaida?: string;
   pranesimas?: string;
+  /** Veiksmas atliktas, bet el. laiškų išsiųsti nepavyko (N7.4). */
+  ispejimas?: string;
 };
 
 function tekstas(formData: FormData, laukas: string): string {
@@ -300,6 +303,8 @@ export async function istrintiPaskyra(): Promise<FormosBusena> {
     return { bendraKlaida: t("paskyra.organizuojate", { pavadinimai: keliones.map((k) => `„${k}“`).join(", ") }) };
   }
 
+  // Ištrinto nario balsų nebelaukiama – jo kelionėse balsavimai gali baigtis (taisyklė 12)
+  const balsuojami = await balsuojamiPasiulymai(await naudotojoKeliones(naudotojas.id));
   const admin = sukurtiAdminSupabase();
   const { error } = await admin
     .from("naudotojas")
@@ -315,6 +320,7 @@ export async function istrintiPaskyra(): Promise<FormosBusena> {
   await supabase.auth.signOut({ scope: "local" });
   const trynimas = await admin.auth.admin.deleteUser(naudotojas.id);
   if (trynimas.error) console.error("Auth paskyros pašalinti nepavyko:", trynimas.error.message);
+  await pranestiApieRezultatus(balsuojami);
 
   redirect("/prisijungti?pranesimas=paskyraIstrinta");
 }

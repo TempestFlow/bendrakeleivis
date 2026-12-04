@@ -16,8 +16,12 @@ export function useVeiksmas() {
     pradeti(async () => {
       const rezultatas = await veiksmas();
       poto?.();
-      if (rezultatas.ok) rodyti(rezultatas.pranesimas);
-      else rodyti(rezultatas.klaida, "klaida");
+      if (rezultatas.ok) {
+        if (rezultatas.pranesimas) rodyti(rezultatas.pranesimas);
+        if (rezultatas.ispejimas) rodyti(rezultatas.ispejimas, "ispejimas");
+      } else {
+        rodyti(rezultatas.klaida, "klaida");
+      }
     });
   }
 
