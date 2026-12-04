@@ -60,7 +60,8 @@ export function RegistracijosForma({ kvietimas, grizti }: Savybes) {
       />
 
       <div>
-        <div className="flex items-center gap-3">
+        {/* Visa eilutė – etiketė, todėl paspaudžiamas plotas ne mažesnis nei 44 px (N14.4) */}
+        <label htmlFor="registracijos-sutinku" className="flex min-h-11 items-center gap-3 py-1">
           <input
             id="registracijos-sutinku"
             name="sutinku"
@@ -70,15 +71,15 @@ export function RegistracijosForma({ kvietimas, grizti }: Savybes) {
             onChange={keisti("sutinku")}
             aria-invalid={busena.klaidos?.sutinku ? true : undefined}
             aria-describedby={busena.klaidos?.sutinku ? "registracijos-sutinku-klaida" : undefined}
-            className="size-5 accent-akcentas"
+            className="size-5 shrink-0 accent-akcentas"
           />
-          <label htmlFor="registracijos-sutinku" className="py-2">
+          <span>
             {t("registracija.sutinku")}{" "}
             <a href="/privatumas" target="_blank" rel="noopener" className="underline underline-offset-2">
               {t("registracija.privatumoPolitika")}
             </a>
-          </label>
-        </div>
+          </span>
+        </label>
         {busena.klaidos?.sutinku && (
           <p id="registracijos-sutinku-klaida" className="mt-1 flex items-start gap-1 text-sm text-red-800">
             <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

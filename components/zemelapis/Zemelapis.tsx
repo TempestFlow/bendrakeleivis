@@ -6,6 +6,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { t } from "@/lib/i18n";
 
 export type Zymeklis = {
   id: string;
@@ -68,7 +69,9 @@ export default function Zemelapis({ zymekliai, linija = false, etikete, onPasiri
   // Žemėlapis sukuriamas vieną kartą
   useEffect(() => {
     if (!vieta.current) return;
-    const m = L.map(vieta.current, { scrollWheelZoom: false }).setView(PRADINIS_CENTRAS, 3);
+    const m = L.map(vieta.current, { scrollWheelZoom: false, zoomControl: false }).setView(PRADINIS_CENTRAS, 3);
+    // Mastelio mygtukai su lietuviškais pavadinimais (N1.1); dydis 44 × 44 px – globals.css
+    L.control.zoom({ zoomInTitle: t("zemelapis.priartinti"), zoomOutTitle: t("zemelapis.nutolinti") }).addTo(m);
     m.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,

@@ -116,3 +116,32 @@ export async function laiskuSkaicius(elPastas: string): Promise<number> {
 export async function lauktiRealtime(page: Page): Promise<void> {
   await page.locator("html[data-realtime='prisijungta']").waitFor({ state: "attached", timeout: 10_000 });
 }
+
+/**
+ * Paspaudžiami elementai, mažesni nei 44 × 44 px (N14.4, TA53). Žymimiesiems langeliams ir
+ * radijo mygtukams matuojama visa jų etiketė (ji irgi paspaudžiama). Išimtys, kaip WCAG 2.5.8:
+ * nuorodos sakinio viduje (display: inline) ir paslėpti elementai.
+ */
+export async function perMaziElementai(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const MIN = 44;
+    const elementai = document.querySelectorAll<HTMLElement>(
+      "a[href], button, select, input:not([type=hidden]), textarea, summary, [role=button], [tabindex]:not([tabindex='-1'])",
+    );
+    const rezultatas: string[] = [];
+    for (const el of elementai) {
+      const stilius = getComputedStyle(el);
+      if (stilius.visibility === "hidden" || el.closest("[aria-hidden=true], .sr-only, .leaflet-tile-pane")) continue;
+      if (el.tagName === "A" && stilius.display === "inline") continue;
+      let matuojamas: HTMLElement = el;
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) matuojamas = el.closest("label") ?? el;
+      const r = matuojamas.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.width < MIN - 0.5 || r.height < MIN - 0.5) {
+        const pavadinimas = el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30) ?? "";
+        rezultatas.push(`${el.tagName.toLowerCase()}${el.getAttribute("type") ? `[${el.getAttribute("type")}]` : ""} „${pavadinimas}“ ${Math.round(r.width)}×${Math.round(r.height)}`);
+      }
+    }
+    return rezultatas;
+  });
+}

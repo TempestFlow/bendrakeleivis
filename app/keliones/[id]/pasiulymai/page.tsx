@@ -119,7 +119,7 @@ export default async function Pasiulymai({ params, searchParams }: Savybes) {
   const formaTelefone = Boolean(redaguojamas || parametrai.naujas || parametrai.tipas);
 
   return (
-    <main id="turinys" className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 md:pb-10">
+    <main id="turinys" className="mx-auto w-full max-w-7xl px-4 pt-6 pb-40 md:pb-10">
       {!planuojama && (
         <Pranesimas tipas="informacija" className="mb-6">
           {t("pasiulymai.uzbaigta")}

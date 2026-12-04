@@ -854,5 +854,9 @@
   "rysys": {
     "nera": "Nėra ryšio su internetu – pakeitimai bus parodyti, kai ryšys atsiras.",
     "atkurtas": "Ryšys atkurtas – duomenys atnaujinti"
+  },
+  "zemelapis": {
+    "priartinti": "Priartinti",
+    "nutolinti": "Nutolinti"
   }
 }

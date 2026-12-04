@@ -89,13 +89,14 @@ export function IslaidosForma({ kelionesId, nariai, naudotojasId, siandien, reda
   return (
     <section aria-labelledby="islaidos-forma" className="rounded-lg border-2 border-neutral-900 bg-white p-4 sm:p-5 lg:max-w-3xl">
       <form action={pateikti} noValidate className="space-y-4">
-        <div className="flex items-center gap-3">
+        {/* Telefone – kaip 17 makete: „× Nauja išlaida · Išsaugoti“ vienoje eilutėje */}
+        <div className="flex items-center gap-1 md:gap-3">
           <div className="md:hidden">
             <Link href={atsauktiHref} aria-label={t("islaidos.forma.uzdaryti")} title={t("islaidos.forma.uzdaryti")} className={mygtukoKlases("tekstinis", "px-0")}>
               <X aria-hidden="true" className="size-5" />
             </Link>
           </div>
-          <h3 id="islaidos-forma" className="flex-1 text-xl font-bold">
+          <h3 id="islaidos-forma" className="flex-1 text-lg font-bold md:text-xl">
             {antraste}
           </h3>
           <div className="md:hidden">
@@ -115,6 +116,8 @@ export function IslaidosForma({ kelionesId, nariai, naudotojasId, siandien, reda
             <input
               id="islaidos-suma"
               name="suma"
+              // Forma rodoma tik ją atidarius – fokusas iškart sumoje (patogu klaviatūra, TA54)
+              autoFocus
               inputMode="decimal"
               autoComplete="off"
               value={suma}

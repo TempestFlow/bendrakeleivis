@@ -228,7 +228,7 @@ function Veikla(p: VeiklosSavybes) {
             {...attributes}
             {...listeners}
             aria-label={t("planas.tempti", { vieta: irasas.vieta })}
-            className="flex min-h-11 min-w-8 cursor-grab touch-none items-center justify-center rounded text-neutral-700 hover:bg-neutral-100 active:cursor-grabbing"
+            className="flex min-h-11 min-w-11 cursor-grab touch-none items-center justify-center rounded text-neutral-700 hover:bg-neutral-100 active:cursor-grabbing"
           >
             <GripVertical aria-hidden="true" className="size-5" />
           </button>
