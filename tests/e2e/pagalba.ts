@@ -1,0 +1,106 @@
+// Bendros E2E testų pagalbinės funkcijos.
+import { expect, type Page } from "@playwright/test";
+import { atkurtiDemonstracinius, sukurtiAdminKlienta } from "@/scripts/demo/atkurti";
+import { DEMO_SLAPTAZODIS, PASKYROS, type PaskyrosRaktas } from "@/scripts/demo/duomenys";
+
+export { KELIONES, PASKYROS, ROMOS_KVIETIMO_KODAS } from "@/scripts/demo/duomenys";
+export { DEMO_SLAPTAZODIS };
+
+/** Klientas su slaptu raktu – tik testų paruošimui ir rezultatų patikrinimui duomenų bazėje. */
+export const admin = sukurtiAdminKlienta();
+
+/** Atkuria demonstracinius duomenis (kiekvieno testų failo pradžioje). */
+export async function atkurti(): Promise<void> {
+  await atkurtiDemonstracinius(admin);
+}
+
+const sukurtos: string[] = [];
+
+/** Unikalus testo el. paštas (domenas .test – tikri laiškai niekur neišsiunčiami). */
+export function testoElPastas(zyme: string): string {
+  return `${zyme}-${Date.now()}-${Math.floor(Math.random() * 1000)}@e2e.test`;
+}
+
+/** Nauja testo paskyra (per Auth administratoriaus API). */
+export async function naujaPaskyra(vardas: string, slaptazodis = "Testas12345") {
+  const elPastas = testoElPastas(vardas.toLowerCase());
+  const { data, error } = await admin.auth.admin.createUser({
+    email: elPastas,
+    password: slaptazodis,
+    email_confirm: true,
+    user_metadata: { vardas },
+  });
+  if (error) throw new Error(error.message);
+  sukurtos.push(data.user.id);
+  return { id: data.user.id, elPastas, slaptazodis, vardas };
+}
+
+/** Įsiminti per sąsają sukurtą paskyrą, kad testų pabaigoje ji būtų ištrinta. */
+export async function isimintiPaskyra(elPastas: string): Promise<string> {
+  const { data } = await admin.from("naudotojas").select("id").eq("el_pastas", elPastas).single();
+  sukurtos.push(data!.id);
+  return data!.id;
+}
+
+/**
+ * Ištrina testų sukurtas paskyras. Pirma atkuria demonstracinius duomenis – taip
+ * pašalinamos ir testo paskyrų narystės demonstracinėse kelionėse.
+ */
+export async function isvalyti(): Promise<void> {
+  await atkurti();
+  if (!sukurtos.length) return;
+  await admin.from("kelione").delete().in("organizatorius_id", sukurtos);
+  for (const id of sukurtos) await admin.auth.admin.deleteUser(id);
+  await admin.from("naudotojas").delete().in("id", sukurtos);
+  sukurtos.length = 0;
+}
+
+/** Prisijungimo forma (kairė 09 maketo kortelė). */
+export function prisijungimoForma(page: Page) {
+  return page.getByRole("region", { name: "Prisijungimas" });
+}
+
+export function registracijosForma(page: Page) {
+  return page.getByRole("region", { name: "Registracija" });
+}
+
+export async function ivestiPrisijungima(page: Page, elPastas: string, slaptazodis: string): Promise<void> {
+  const forma = prisijungimoForma(page);
+  await forma.getByLabel("El. paštas").fill(elPastas);
+  await forma.getByLabel("Slaptažodis", { exact: true }).fill(slaptazodis);
+  await forma.getByRole("button", { name: "Prisijungti", exact: true }).click();
+}
+
+/** Prisijungia demonstracine paskyra ir laukia, kol atsidarys pradžios langas. */
+export async function prisijungti(page: Page, kas: PaskyrosRaktas): Promise<void> {
+  await page.goto("/prisijungti");
+  await ivestiPrisijungima(page, PASKYROS[kas].elPastas!, DEMO_SLAPTAZODIS);
+  await expect(page).toHaveURL(kas === "admin" ? /\/admin\/paskyros/ : /\/keliones/);
+}
+
+// ---------------------------------------------------------------------
+// Mailpit – vietinės Supabase pašto dėžutė (http://localhost:54324)
+// ---------------------------------------------------------------------
+
+// 127.0.0.1, ne localhost: Windows „Docker“ kartais nutraukia IPv6 (::1) ryšius
+const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
+
+type Laiskas = { Subject: string; HTML: string; Text: string };
+
+/** Laukia paskutinio laiško nurodytam gavėjui (iki 30 s). Nutrūkęs ryšys – tiesiog bandoma dar kartą. */
+export async function laiskas(elPastas: string): Promise<Laiskas> {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const paieska = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${elPastas}"`)}`);
+      const { messages } = (await paieska.json()) as { messages: { ID: string }[] };
+      if (messages?.length) {
+        const atsakymas = await fetch(`${MAILPIT}/api/v1/message/${messages[0].ID}`);
+        return (await atsakymas.json()) as Laiskas;
+      }
+    } catch {
+      // bandoma dar kartą po pusės sekundės
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`Laiškas ${elPastas} negautas per 30 s`);
+}
