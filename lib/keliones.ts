@@ -21,7 +21,7 @@ export type KelionesSuvestine = {
   kelione: KelionesEilute;
   /** Visi nariai, ir pašalinti (jų balansai lieka suvestinėje). */
   nariai: NarioEilute[];
-  /** Balsuojami pasiūlymai ir visi krypties bei datų variantai (su balsais). */
+  /** Visi neištrinti pasiūlymai su balsais (vietos, krypties ir datų). */
   pasiulymai: PasiulymoEilute[];
   /** Atsiskaitymai, laukiantys šio naudotojo patvirtinimo. */
   atsiskaitymai: AtsiskaitymoEilute[];
@@ -54,13 +54,14 @@ export const manoKelioniuSuvestine = cache(async (naudotojasId: string): Promise
       .from("naryste")
       .select("kelione_id, naudotojas_id, role, busena, prisijungimo_data, naudotojas(vardas, busena)")
       .in("kelione_id", idai),
-    // Vietų pasiūlymų reikia tik balsuojamų; krypties ir datų – visų (rezultatams „Kas jau nuspręsta“)
+    // Visi neištrinti pasiūlymai: balsuojami – dėmesiui ir skaitikliams, priimti ir atmesti –
+    // „Kas jau nuspręsta“ ir pasiūlymų lango suvestinei
     supabase
       .from("pasiulymas")
-      .select("id, kelione_id, tipas, reiksme, busena, autorius_id, sukurta, balsas(naudotojas_id, reiksme)")
+      .select("id, kelione_id, tipas, reiksme, komentaras, diena, platuma, ilguma, busena, autorius_id, sukurta, balsas(naudotojas_id, reiksme)")
       .in("kelione_id", idai)
       .neq("busena", "istrintas")
-      .or("busena.eq.balsuojama,tipas.neq.vieta"),
+      .order("sukurta"),
     supabase
       .from("atsiskaitymas")
       .select("id, kelione_id, moketojas_id, gavejas_id, suma, busena")
@@ -84,6 +85,10 @@ export const manoKelioniuSuvestine = cache(async (naudotojasId: string): Promise
     kelione_id: string;
     tipas: PasiulymoEilute["tipas"];
     reiksme: string;
+    komentaras: string | null;
+    diena: number | null;
+    platuma: number | null;
+    ilguma: number | null;
     busena: PasiulymoEilute["busena"];
     autorius_id: string;
     sukurta: string;
@@ -125,6 +130,10 @@ export const manoKelioniuSuvestine = cache(async (naudotojasId: string): Promise
       busena: p.busena,
       autoriusId: p.autorius_id,
       sukurta: p.sukurta,
+      komentaras: p.komentaras,
+      diena: p.diena,
+      platuma: p.platuma,
+      ilguma: p.ilguma,
       balsai: p.balsas.map((b) => ({ naudotojasId: b.naudotojas_id, reiksme: b.reiksme })),
     }));
     const atsiskaitymaiK: AtsiskaitymoEilute[] = sios(atsiskaitymuEilutes).map((a) => ({

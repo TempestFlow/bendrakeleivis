@@ -4,6 +4,7 @@ import { mygtukoKlases } from "@/components/ui/Mygtukas";
 import { Skaitiklis } from "@/components/ui/Skaitiklis";
 import { Zenklelis } from "@/components/ui/Zenklelis";
 import { arIsrinkta, variantuBalsai, type Apklausa, type DemesioIrasas, type KelionesEilute, type PasiulymoEilute } from "@/lib/demesys";
+import { pasiulymoReiksme } from "@/lib/balsavimas";
 import { demesioRaktas, demesioTekstai } from "@/lib/demesioTekstai";
 import { datuIntervalas } from "@/lib/formatai";
 import { t } from "@/lib/i18n";
@@ -43,12 +44,6 @@ export function DemesioKortele({ kelionesId, irasai }: { kelionesId: string; ira
   );
 }
 
-function rodomaReiksme(apklausa: Apklausa, reiksme: string): string {
-  if (apklausa === "kryptis") return reiksme;
-  const [pradzia, pabaiga] = reiksme.split("/");
-  return datuIntervalas(pradzia, pabaiga);
-}
-
 /** Viena „Kas jau nuspręsta“ eilutė: kryptis arba datos. */
 function NusprestaEilute({ apklausa, kelione, pasiulymai }: { apklausa: Apklausa; kelione: KelionesEilute; pasiulymai: PasiulymoEilute[] }) {
   const isrinkta = arIsrinkta(kelione, apklausa);
@@ -62,7 +57,7 @@ function NusprestaEilute({ apklausa, kelione, pasiulymai }: { apklausa: Apklausa
       : t("apzvalga.renkamos");
   // Rezultatai: „Roma 3 · Barselona 1“ ir „2027-06-10 – 2027-06-17: 2 · …“
   const rezultatai = variantai.length
-    ? variantai.map((v) => (apklausa === "kryptis" ? `${v.reiksme} ${v.balsai}` : `${rodomaReiksme(apklausa, v.reiksme)}: ${v.balsai}`)).join(" · ")
+    ? variantai.map((v) => (apklausa === "kryptis" ? `${v.reiksme} ${v.balsai}` : `${pasiulymoReiksme(apklausa, v.reiksme)}: ${v.balsai}`)).join(" · ")
     : isrinkta
       ? t("apzvalga.nurodeOrganizatorius")
       : t("apzvalga.pasiulymuNera");

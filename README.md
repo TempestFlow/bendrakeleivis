@@ -67,12 +67,15 @@ app/                    puslapiai (Next.js App Router)
   prisijungti/, k/      prisijungimas, registracija, kvietimo nuoroda
   keliones/             „Mano kelionės“ ir nauja kelionė
   keliones/[id]/        kelionės išdėstymas (antraštė, skirtukai) ir apžvalga
+  keliones/[id]/pasiulymai/  pasiūlymai, balsavimas, krypties ir datų apklausos
+  api/vietos/           vietų paieška per Nominatim (serverio maršrutas)
   paskyra/, admin/      paskyra ir paskyrų administravimas
   auth/                 Supabase Auth grįžimo maršrutai
   kurimas/isdestymas/   bendrų komponentų peržiūra – tik kūrimo režimu
   privatumas/           privatumo politika
 components/
   isdestymas/           viršutinė juosta, kelionės antraštė, skirtukai, telefono apatinė juosta
+  zemelapis/            žemėlapis (Leaflet, tik naršyklėje)
   ui/                   mygtukai, laukai, pranešimai, patvirtinimo langas, ženkleliai
 lib/
   supabase/             Supabase klientai: serverio, naršyklės ir administratoriaus
@@ -80,6 +83,8 @@ lib/
   schemos/              formų patikra (zod)
   keliones.ts           naudotojo kelionių duomenys puslapiams
   demesys.ts            „Reikia jūsų dėmesio“, varpelis ir skirtukų skaitikliai
+  balsavimas.ts         balsavimo rezultatai sąsajai (tos pačios taisyklės kaip DB funkcijose)
+  vietos.ts             Nominatim atsakymo pavertimas
   pastas.ts, laiskai.ts el. laiškų siuntimas (nodemailer) ir lietuviški laiškai
   formatai.ts           datos, laikas, sumos lietuviškai
   i18n.ts               t() – tekstai iš kalbos failo
@@ -118,6 +123,22 @@ tests/unit, tests/api, tests/e2e
 - **Apžvalga** (`/keliones/[id]`, 11 maketas): „Reikia jūsų dėmesio“, „Kas jau nuspręsta“, rezervacijos (P5), nariai su balansais ir šalinimu, kvietimai, kelionės užbaigimas. Antraštė ir skirtukai – bendrame `app/keliones/[id]/layout.tsx`.
 - **Pranešimai sistemoje** (varpelis, skirtukų skaitikliai, „Reikia jūsų dėmesio“) skaičiuojami iš esamų duomenų (`lib/demesys.ts`): laukiantys balsavimai, lygiosios (organizatoriui), laukiantys atsiskaitymų patvirtinimai. Naujų žinučių skaitiklis atsiras su pokalbiu (8 etapas).
 - **Kvietimo laiškas** siunčiamas per SMTP (`lib/pastas.ts`, `nodemailer`). Nepavykus bandoma iki 3 kartų, klaida rašoma į žurnalą, o kvietimas vis tiek sukuriamas – organizatorius mato įspėjimą su nuoroda, kurią gali nusiųsti pats (N7.4). Vietoje laiškai – Mailpit (http://localhost:54324).
+
+## Pasiūlymai ir balsavimas
+
+- **Langas „Pasiūlymai“** (`/keliones/[id]/pasiulymai`, 12 maketas; telefone – 17 maketas a). Jame matomos krypties ir datų apklausos (kol neišrinktos), išrinktos kryptis ir datos, vietos ir veiklos su filtrais „Visi / Laukia mano balso / Priimti / Atmesti“ ir naujo pasiūlymo forma.
+- **Balsavimas** – tik per DB funkciją `balsuoti`. Ji įrašo balsą ir iškart perskaičiuoja rezultatą:
+  - vieta priimama, kai „už“ > pusė balsų, ir įrašoma į dienų planą;
+  - krypties ar datų laimėtojas įrašomas į kelionę.
+- **Lygiosios** – jas sprendžia tik organizatorius (`pasirinkti_lygiuju_varianta`). `lib/balsavimas.ts` kartoja tas pačias taisykles TypeScript kalba, kad langas galėtų parodyti būseną; tos taisyklės patikrinamos vienetų testais.
+- **Keitimas ir trynimas.** Pasiūlymą keičia ar „ištrina“ (`busena = 'istrintas'`) tik autorius, kol dėl jo balsuojama (RLS).
+- **Vietų paieška** (`/api/vietos?q=…`, N7.1):
+  - vykdoma tik paspaudus „Ieškoti“, užklausą siunčia mūsų serveris su `User-Agent` iš `NOMINATIM_USER_AGENT`;
+  - galioja tik prisijungusiems;
+  - riba – ne daugiau kaip 1 užklausa per sekundę; vienodi atsakymai saugomi atmintyje (100 užklausų). Riba ir podėlis veikia viename serverio procese.
+  - Jei paieška neveikia, pavadinimą galima įvesti ranka – pasiūlymas pateikiamas be koordinačių (N7.4).
+- **Žemėlapis** – grynas `leaflet` su OpenStreetMap plytelėmis ir priskyrimu „© OpenStreetMap contributors“ (N13.4).
+- **El. laiškai** apie naujus pasiūlymus ir balsavimo rezultatus bus 8 etape. Kol kas nariams pranešama varpeliu ir skirtukų skaitikliais.
 
 ## Duomenų bazė
 
@@ -177,6 +198,10 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 16. Kvietimas el. paštu: jei tam adresui jau yra galiojantis kvietimas, laiškas siunčiamas su juo (naujas įrašas nekuriamas); jau aktyvaus nario el. paštu kviesti neleidžiama.
 17. Kelionės datos formoje įvedamos tekstu formatu MMMM-MM-DD (kaip makete), o ne naršyklės kalendoriumi, kurio formatas priklauso nuo naršyklės kalbos.
 18. Bendra kvietimo nuoroda sukuriama kartu su kelione; jai nustojus galioti organizatorius apžvalgoje spaudžia „Sukurti naują nuorodą“.
+19. Žemėlapiui naudojamas grynas `leaflet` (BSD-2 licencija) su savo nedideliu React komponentu, o ne `react-leaflet`: šios bibliotekos licencija (Hippocratic-2.1) nėra leidžianti, todėl prieštarautų N13.5.
+20. Dvigubo pateikimo apsauga pasiūlymams (N11.4): to paties tipo balsuojamo pasiūlymo su ta pačia reikšme (vietai – ir ta pačia diena) antrą kartą pateikti negalima.
+21. Kol kelionės datos neišrinktos, vietos pasiūlymui galima pasirinkti 1–14 dieną; išrinkus – tiek dienų, kiek trunka kelionė.
+22. Krypties ar datų variantą jo autorius gali ištrinti, kol vyksta apklausa; už jį balsavę nariai tada gali balsuoti iš naujo už kitą variantą.
 
 ## Nukrypimai nuo D3
 

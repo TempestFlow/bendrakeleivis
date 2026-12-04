@@ -34,4 +34,18 @@ test.describe("Telefono ekranas", () => {
     await expect(page.getByRole("navigation", { name: "Kelionės skirtukai" }).last()).toBeVisible();
     await beHorizontalausSlinkimo(page);
   });
+
+  test("TA53 Pasiūlymai 360 px ekrane: forma atsidaro per „+“", async ({ page }) => {
+    await atkurti();
+    await page.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 204 }));
+    await prisijungti(page, "jonas");
+    await page.goto(`/keliones/${KELIONES.roma}/pasiulymai`);
+    await expect(page.getByRole("region", { name: "Kelionės datos – balsavimas" })).toBeVisible();
+    // Telefone forma paslėpta, kol nepaspaudžiamas „+“
+    await expect(page.getByRole("region", { name: "Naujas pasiūlymas" })).toBeHidden();
+    await beHorizontalausSlinkimo(page);
+    await page.getByRole("link", { name: "Naujas pasiūlymas" }).click();
+    await expect(page.getByRole("region", { name: "Naujas pasiūlymas" })).toBeVisible();
+    await beHorizontalausSlinkimo(page);
+  });
 });
