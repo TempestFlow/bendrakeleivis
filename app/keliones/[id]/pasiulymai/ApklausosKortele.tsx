@@ -12,7 +12,7 @@ import { PatvirtinimoLangas } from "@/components/ui/PatvirtinimoLangas";
 import { t } from "@/lib/i18n";
 import { balsuoti, pasirinktiLygiuju } from "@/lib/veiksmai/pasiulymai";
 import { PasiulymoSalinimas } from "./PasiulymoSalinimas";
-import { useVeiksmas } from "./useVeiksmas";
+import { useVeiksmas } from "@/components/ui/useVeiksmas";
 
 export type ApklausosEilute = {
   id: string;

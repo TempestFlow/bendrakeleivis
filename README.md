@@ -68,6 +68,7 @@ app/                    puslapiai (Next.js App Router)
   keliones/             „Mano kelionės“ ir nauja kelionė
   keliones/[id]/        kelionės išdėstymas (antraštė, skirtukai) ir apžvalga
   keliones/[id]/pasiulymai/  pasiūlymai, balsavimas, krypties ir datų apklausos
+  keliones/[id]/planas/      dienų planas su žemėlapiu ir tempimu
   api/vietos/           vietų paieška per Nominatim (serverio maršrutas)
   paskyra/, admin/      paskyra ir paskyrų administravimas
   auth/                 Supabase Auth grįžimo maršrutai
@@ -85,6 +86,7 @@ lib/
   demesys.ts            „Reikia jūsų dėmesio“, varpelis ir skirtukų skaitikliai
   balsavimas.ts         balsavimo rezultatai sąsajai (tos pačios taisyklės kaip DB funkcijose)
   vietos.ts             Nominatim atsakymo pavertimas
+  planas.ts             dienų plano grupavimas, dienų skaičius, žymeklių stiliai
   pastas.ts, laiskai.ts el. laiškų siuntimas (nodemailer) ir lietuviški laiškai
   formatai.ts           datos, laikas, sumos lietuviškai
   i18n.ts               t() – tekstai iš kalbos failo
@@ -139,6 +141,17 @@ tests/unit, tests/api, tests/e2e
   - Jei paieška neveikia, pavadinimą galima įvesti ranka – pasiūlymas pateikiamas be koordinačių (N7.4).
 - **Žemėlapis** – grynas `leaflet` su OpenStreetMap plytelėmis ir priskyrimu „© OpenStreetMap contributors“ (N13.4).
 - **El. laiškai** apie naujus pasiūlymus ir balsavimo rezultatus bus 8 etape. Kol kas nariams pranešama varpeliu ir skirtukų skaitikliais.
+
+## Dienų planas
+
+- **Langas** `/keliones/[id]/planas` (13 maketas). Visos dienos rodomos viename sąraše su filtru „Visos dienos / 1 diena / …“ (`?diena=N`).
+- **Žemėlapis** rodo tuos pačius numerius ir liniją lankymo tvarka – kiekvienai dienai atskirai. Dienos skiriasi žymekliais: nelyginės – pilnas apskritimas, lyginės – tuščiaviduris, be to, skirtingomis spalvomis. Legenda rodoma virš žemėlapio.
+- **Priimtas pasiūlymas** į plano dienos galą įrašomas automatiškai (DB funkcija, R5.1).
+- **Keisti gali tik organizatorius** (R5.3; tikrina ir RLS, ir `perrikiuoti_plana`):
+  - tvarką keičia tempdamas (`@dnd-kit`, MIT) – pele, pirštu arba klaviatūra (Tarpas → rodyklės → Tarpas), su lietuviškais pranešimais ekrano skaitytuvams;
+  - redagavimo formoje (pieštukas) keičia dieną, laiką ir tvarką mygtukais „Aukštyn“ / „Žemyn“;
+  - šalina šiukšliadėže, su patvirtinimu – pasiūlymas lieka „priimtas“.
+- **Numeriai.** Rodomas numeris = vieta dienos sąraše. Ištrynus įrašą, DB `eiles_nr` gali turėti tarpų – tvarka nuo to nesikeičia.
 
 ## Duomenų bazė
 
@@ -202,6 +215,10 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 20. Dvigubo pateikimo apsauga pasiūlymams (N11.4): to paties tipo balsuojamo pasiūlymo su ta pačia reikšme (vietai – ir ta pačia diena) antrą kartą pateikti negalima.
 21. Kol kelionės datos neišrinktos, vietos pasiūlymui galima pasirinkti 1–14 dieną; išrinkus – tiek dienų, kiek trunka kelionė.
 22. Krypties ar datų variantą jo autorius gali ištrinti, kol vyksta apklausa; už jį balsavę nariai tada gali balsuoti iš naujo už kitą variantą.
+23. Dienų plane tempiama tik dienos viduje. Kitą dieną organizatorius nustato redagavimo formoje – įrašas atsiduria naujos dienos gale.
+24. Šalia tempimo yra mygtukai „Aukštyn“ / „Žemyn“: WCAG 2.2 SC 2.5.7 reikalauja, kad tempimą būtų galima pakeisti vienu paspaudimu.
+25. Laikas plane įvedamas tekstu formatu VV:MM (kaip datos – nepriklauso nuo naršyklės kalbos).
+26. Plane rodoma tiek dienų, kiek trunka kelionė. Kol datos neišrinktos – iki didžiausios dienos, nurodytos plane ar vietų pasiūlymuose (Romai – 3).
 
 ## Nukrypimai nuo D3
 
