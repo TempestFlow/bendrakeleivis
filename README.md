@@ -15,7 +15,7 @@ Specifikacija: [`CLAUDE.md`](CLAUDE.md), [`docs/reikalavimai.md`](docs/reikalavi
 | Žemėlapis | Leaflet + OpenStreetMap, vietų paieška – Nominatim |
 | Laiškai | nodemailer per SMTP (vietoje – Mailpit) |
 | Testai | Vitest (vienetų ir API), Playwright (naršyklės), axe (prieinamumas) |
-| Talpinimas | Vercel, kodas – GitHub |
+| Talpinimas | tik kompiuteryje (vietinė Supabase per Supabase CLI), kodas – GitHub |
 
 ## Paleidimas kompiuteryje
 
@@ -48,7 +48,7 @@ Kiekvieno automatinio testo pavadinimas prasideda TA numeriu iš `docs/testavimo
 
 ## Aplinkos kintamieji
 
-Visi išvardyti [`.env.example`](.env.example). Slapti raktai laikomi tik `.env.local` (vietoje) ir Vercel nustatymuose (gamyboje) – į GitHub jie nepatenka (N12.7).
+Visi išvardyti [`.env.example`](.env.example). Slapti raktai laikomi tik `.env.local` – į GitHub jie nepatenka (N12.7).
 
 | Kintamasis | Paskirtis |
 |---|---|
@@ -114,7 +114,7 @@ tests/unit, tests/api, tests/e2e
 - **Registracija ir prisijungimas** – `/prisijungti` (vienas langas, 09 maketas), serverio veiksmai `lib/veiksmai/paskyros.ts`. Sesija laikoma tik būtinuosiuose slapukuose; `proxy.ts` ją atnaujina ir neprisijungusį naudotoją iš `/keliones`, `/paskyra`, `/admin` nukreipia prisijungti (po prisijungimo grąžina atgal).
 - **Užraktas po 5 nesėkmingų bandymų (N12.5).** Bandymų skaičius ir užrakto pabaiga laikomi Supabase Auth paskyros `app_metadata` (`nesekmingi_bandymai`, `uzrakinta_iki`) – jas keičia tik serveris, todėl D3 modelio keisti nereikėjo. Logika – `lib/uzraktas.ts`. Trukmė – `LOGIN_LOCK_MINUTES` (E2E testuose 0,1 min.).
 - **Užblokuota paskyra** – `naudotojas.busena = 'uzblokuota'` ir Supabase Auth draudimas (`ban_duration`). Jei sesija dar galioja, kitas puslapio atidarymas naudotoją atjungia (`/auth/atsijungti`).
-- **Slaptažodžio atkūrimas (P1)** – Supabase Auth laiškas pagal lietuvišką šabloną `supabase/templates/atkurimas.html`; nuoroda veda į `/auth/patvirtinti` ir galioja 1 val. (`otp_expiry = 3600`). Vietoje laiškai – Mailpit (http://localhost:54324). **Debesyje** tą patį šabloną reikia įklijuoti Supabase skydelyje: *Authentication → Email Templates → Reset password*, temą – „Slaptažodžio atkūrimas – Bendrakeleivis“.
+- **Slaptažodžio atkūrimas (P1)** – Supabase Auth laiškas pagal lietuvišką šabloną `supabase/templates/atkurimas.html`; nuoroda veda į `/auth/patvirtinti` ir galioja 1 val. (`otp_expiry = 3600`). Vietoje laiškai – Mailpit (http://localhost:54324).
 - **„Google“ prisijungimas** įjungiamas `supabase/config.jsonc` (`auth.external.google.enabled = true`) ir aplinkos kintamaisiais `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` („Google Cloud“ OAuth kliento duomenys; grįžimo adresas `http://127.0.0.1:54321/auth/v1/callback`). Kol neįjungta, mygtukas parodo pranešimą „Prisijungimas su „Google“ šiuo metu neveikia“. Pirmą kartą prisijungus paskyrą su „Google“ vardu ir el. paštu sukuria DB trigeris (TA5 – rankinis).
 - **Paskyros ištrynimas (P2)** – `/paskyra`: būsena „istrinta“, vardas „Buvęs narys“, el. paštas pašalinamas, Auth paskyra ištrinama; išlaidos, balsai ir žinutės lieka.
 - **Administravimas** – `/admin/paskyros` (16 maketas): skaitikliai, paieška tik paspaudus „Ieškoti“ (tekstas ekranuojamas – `lib/paieska.ts`), filtrai, puslapiai po 20, blokavimas su patvirtinimu.
@@ -198,7 +198,7 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 3. Balsuoja aktyvūs nariai su aktyvia paskyra; užblokavus ar ištrynus paskyrą balsavimai perskaičiuojami. Pašalinto nario balsai nebeskaičiuojami.
 4. Bendra kvietimo nuoroda – `kvietimas` be el. pašto; „Siųsti“ sukuria atskirą kvietimą su el. paštu. Kvietimu galima naudotis kelis kartus, kol jis galioja.
 5. Jei naršyklė dar neturi įrašo apie perskaitytas žinutes, „matytomis“ laikomos žinutės iki paskutinės savo žinutės (arba prisijungimo prie kelionės).
-6. Nario, kurio balansas teigiamas (jam skolingi), pašalinti galima (kaip 11 makete) – jo balansas lieka suvestinėje su žyme „(pašalintas)“, kad balansų suma liktų 0.
+6. Pašalinti galima tik visiškai atsiskaičiusį narį: balansas 0,00 € ir nėra laukiančių atsiskaitymų, kuriuose jis mokėtojas ar gavėjas (komandos sprendimas 2026-12-04). Taip pašalintas narys nelieka su nepatvirtintais pinigais.
 7. Duomenų kopija paprašius (N13.2) – aprašyta privatumo politikoje, atskiros funkcijos nėra.
 8. Pašalintas narys, atidaręs galiojantį kvietimą, vėl tampa aktyviu dalyviu.
 9. Atsiskaitymo suma duomenų bazėje ribojama mažesniąja iš dviejų: skolininko likusia skola ir gavėjui likusia grąžinti suma (atėmus laukiančius atsiskaitymus). Tikslią ribą pagal siūlomą pervedimą (`lib/skolos.ts`) tikrina serverio veiksmas.

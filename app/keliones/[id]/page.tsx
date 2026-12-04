@@ -63,6 +63,7 @@ export default async function KelionesApzvalga({ params }: Savybes) {
     vardas: n.vardas,
     role: n.role,
     balansas: suvestine.balansai.get(n.naudotojasId) ?? 0,
+    laukiaAtsiskaitymu: suvestine.atsiskaitymai.some((a) => a.moketojasId === n.naudotojasId || a.gavejasId === n.naudotojasId),
     jus: n.naudotojasId === naudotojas.id,
   }));
   // Perspėjimui prieš užbaigiant – visi nariai (ir pašalinti) su nenuliniu balansu

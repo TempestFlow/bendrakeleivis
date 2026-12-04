@@ -22,7 +22,7 @@ Komanda (Evald German, Naglis Butkevičius, Pijus Zacharka, Romuald Chatkevič) 
 - **Leaflet** (`react-leaflet`, tik kliente, be SSR) su OpenStreetMap plytelėmis; vietų paieška – **Nominatim**.
 - **Testai**: Vitest (vienetų ir API), Playwright (E2E), `@axe-core/playwright` (prieinamumas).
 - **El. laiškai**: `nodemailer` per SMTP. Vietoje – Supabase CLI pašto dėžutė Mailpit (SMTP `localhost:54325`, naršyklėje `http://localhost:54324`); gamyboje – bet kuri SMTP paslauga.
-- Talpinimas – **Vercel**, kodas – **GitHub**.
+- Kodas – **GitHub**. **Sistema veikia ir tikrinama tik kompiuteryje** (vietinė Supabase per Supabase CLI). Į Vercel ir Supabase debesį nediegiama, Vercel nustatymų (`vercel.json`, Vercel Cron) nekurti.
 - Kitas bibliotekas dėk tik tada, kai jos sutaupo daug kodo (pvz., `zod` formoms, `@dnd-kit` tempimui, `lucide-react` piktogramoms). Visos – su leidžiančiomis licencijomis (N13.5).
 
 ## Komandos (pavadinimai privalomi – jie įrašyti D4 dokumente)
@@ -86,7 +86,7 @@ Lentelių ir stulpelių pavadinimai be lietuviškų raidžių, kaip `docs/maketa
 5. **Paskyros ištrynimas (P2):** tik pats naudotojas, su patvirtinimu: `busena = 'istrinta'`, `vardas = 'Buvęs narys'`, `el_pastas = NULL`, auth paskyra pašalinama. Jo išlaidos, balsai ir žinutės lieka (todėl `naudotojas.id` neturi FK su `ON DELETE CASCADE` į `auth.users`).
 6. **Kelionė:** sukūręs naudotojas tampa organizatoriumi. Kryptis ir datos nebūtinos. Sukūrus iškart parodoma kvietimo nuoroda. Užbaigus (`uzbaigta`) viskas tik peržiūrai – jokių pakeitimų, įskaitant pokalbį. Jei kieno nors balansas ≠ 0 – prieš užbaigiant perspėti. Kelionė neištrinama.
 7. **Kvietimas:** nuoroda `/k/<kodas>`; kodas – 16 atsitiktinių simbolių `[A-Za-z0-9]` iš kriptografiškai saugaus generatoriaus (N12.8); galioja 7 dienas. Jei nurodytas el. paštas – siunčiamas lietuviškas laiškas. Atidarius neprisijungus – prisijungimo ir registracijos langas su juosta „X kviečia jus į kelionę „…“ (N nariai)“; prisijungęs ar užsiregistravęs naudotojas iškart tampa dalyviu. Pasibaigęs – „Kvietimas nebegalioja“.
-8. **Nario šalinimas:** tik organizatorius, su patvirtinimu. Nario, kurio balansas < 0 (turi neapmokėtų skolų), pašalinti negalima – mygtukas neaktyvus (kaip 11 makete). Pašalintas narys kelionės nebemato, jo įrašai lieka.
+8. **Nario šalinimas:** tik organizatorius, su patvirtinimu. Pašalinti galima tik nario, kurio balansas = 0 ir kuris neturi laukiančių atsiskaitymų (nei kaip mokėtojas, nei kaip gavėjas); kitaip mygtukas neaktyvus (komandos sprendimas 2026-12-04 – 11 makete Onos (+62 €) šiukšliadėžė aktyvi, dabar ne). Pašalintas narys kelionės nebemato, jo įrašai lieka.
 9. **Pasiūlymai:** vieta ar veikla, kryptis, datos. Kryptį ar datas siūlyti galima, kol jos neišrinktos (jei organizatorius jas nurodė kurdamas – jau išrinktos). Autorius keičia ar trina savo pasiūlymą, kol `busena = 'balsuojama'`. Pateikus – pranešimas nariams.
 10. **Balsavimas už vietą ar veiklą:** balsuoja visi aktyvūs nariai (ir autorius); vienas balsas, keisti negalima (PK + UI). Kai balsavo visi: „už“ > pusė visų balsų → `priimtas` ir **automatiškai** įrašomas į dienų planą (nurodytos dienos gale, `eiles_nr = max + 1`, `vieta = reiksme`); kitaip → `atmestas`. Pvz., 3:1 – priimtas, 2:2 – atmestas.
 11. **Krypties ir datų balsavimas:** kiekvienas narys balsuoja už **vieną** to tipo variantą (balsas `uz` prie pasirinkto varianto; antrą kartą to paties tipo balsuoti negalima). Kai balsavo visi: daugiausia balsų surinkęs variantas → `priimtas` ir įrašomas į `kelione` (`kryptis` arba `pradzios_data`/`pabaigos_data`), kiti → `atmestas`. Lygiosios → organizatoriui parodomas pasirinkimas tarp lygiųjų variantų (iki tol `balsuojama`).
@@ -97,7 +97,7 @@ Lentelių ir stulpelių pavadinimai be lietuviškų raidžių, kaip `docs/maketa
 16. **Atsiskaitymas:** skolininkas prie siūlomo pervedimo spaudžia „Pažymėti, kad grąžinau“ ir įveda sumą (galima dalis; suma ≤ siūlomas pervedimas minus to paties skolininko ir gavėjo laukiantys atsiskaitymai) → `laukia` + pranešimas gavėjui. Patvirtinti arba atmesti gali **tik gavėjas**. Pinigų sistema neperveda.
 17. **Pokalbis:** 1–1000 simbolių, skaitiklis „0 / 1000“; savo žinutės dešinėje, kitų – kairėje su vardu; linija „Naujos žinutės (N)“; naujos žinutės atsiranda be perkrovimo per ≤ 2 s (Realtime); ištrinti galima tik savo – lieka „Žinutė ištrinta“. Tekstas visada rodomas kaip tekstas (jokio `dangerouslySetInnerHTML`).
 18. **Pranešimai (P3):** sistemoje – varpelis viršuje ir skaitikliai prie skirtukų (laukiantys balsavimai, laukiantys patvirtinimai, naujos žinutės); el. paštu – nauji pasiūlymai, balsavimo rezultatai, atsiskaitymai (ne žinutės). Sistemos pranešimai skaičiuojami iš esamų duomenų (pranešimų lentelės modelyje nėra); naujų žinučių skaitiklis – pagal paskutinės matytos žinutės laiką naršyklės `localStorage`.
-19. **Priminimas (P4):** periodinė užduotis kas valandą (Supabase `pg_cron` + `pg_net`, kviečiantis `/api/cron/priminimai` su `CRON_SECRET`, arba Vercel Cron) siunčia laišką nebalsavusiems apie pasiūlymus, kurių `sukurta` buvo prieš 48–49 val. – taip kiekvienas priminimas išsiunčiamas vieną kartą be papildomo stulpelio. Užduotį turi būti galima paleisti ir ranka (testui TA43).
+19. **Priminimas (P4):** periodinė užduotis kas valandą (Supabase `pg_cron` + `pg_net`, kviečiantis `/api/cron/priminimai` su `CRON_SECRET`) siunčia laišką nebalsavusiems apie pasiūlymus, kurių `sukurta` buvo prieš 48–49 val. – taip kiekvienas priminimas išsiunčiamas vieną kartą be papildomo stulpelio. Užduotį turi būti galima paleisti ir ranka (testui TA43).
 20. **Rezervacijų nuorodos (P5):** prideda ir šalina organizatorius, mato visi nariai.
 21. **Vietų paieška (N7.1):** tik paspaudus „Ieškoti“ (jokio automatinio užbaigimo), per savo serverio maršrutą `/api/vietos?q=…` su `User-Agent` antrašte ir riba ≤ 1 užklausa/s. Žemėlapyje visada „© OpenStreetMap contributors“ (N13.4).
 22. **Išorinės paslaugos sutrikimas (N7.4):** jei laiško išsiųsti nepavyko, pats veiksmas vis tiek atliekamas, naudotojui parodomas pranešimas, klaida įrašoma į žurnalą, bandoma iš naujo iki 3 kartų.
@@ -148,7 +148,7 @@ Dirbk etapais. Po kiekvieno: `npm run lint`, testai, commit (žinutė lietuvišk
 7. Išlaidos, suvestinė, atsiskaitymai.
 8. Pokalbis, realaus laiko atnaujinimai, pranešimai, el. laiškai, priminimų užduotis.
 9. Telefono vaizdas, prieinamumas, pranešimai ir patvirtinimai, greitis.
-10. Visi testai, `docs/testu_rezultatai.md`, ekrano nuotraukos, README, GitHub Actions, diegimas į Vercel kartu su manimi.
+10. Visi testai, `docs/testu_rezultatai.md`, `npm run screenshots`, GitHub Actions, README su paleidimu kompiuteryje ir `docs/D4_ataskaitai.md` (be Vercel nuorodos).
 
 ## Ko nedaryti
 - Nekurk funkcijų, kurios sąmoningai atmestos D3: atstumų ir kelionės laiko skaičiavimo, nelygaus išlaidų dalijimo, balsavimo už kelis variantus, asmeninių žinučių „vienas su vienu“, mokėjimų.
@@ -157,4 +157,4 @@ Dirbk etapais. Po kiekvieno: `npm run lint`, testai, commit (žinutė lietuvišk
 - Nedėk slaptų raktų į kodą ar GitHub; nesiųsk tikrų laiškų iš testų.
 
 ## Kai baigsi
-Sukurk `docs/D4_ataskaitai.md`: GitHub ir Vercel nuorodos, kas įgyvendinta (pagal R ir P), nukrypimai nuo D3, testų suvestinė (sėkmingi, nesėkmingi, neatlikti), ekrano nuotraukų sąrašas. Iš jo bus užbaigtas D4 dokumentas.
+Sukurk `docs/D4_ataskaitai.md`: GitHub nuoroda, kas įgyvendinta (pagal R ir P), nukrypimai nuo D3, testų suvestinė (sėkmingi, nesėkmingi, neatlikti), ekrano nuotraukų sąrašas. Iš jo bus užbaigtas D4 dokumentas.

@@ -236,7 +236,7 @@ export async function pasalintiNari(kelionesId: string, naudotojasId: string): P
   await naudotojas();
   if (!idSchema.safeParse(kelionesId).success || !idSchema.safeParse(naudotojasId).success) return nepavyko();
   const supabase = await sukurtiSupabase();
-  // Funkcija pati tikrina: tik organizatorius, ne save, nario balansas ne neigiamas
+  // Funkcija pati tikrina: tik organizatorius, ne save, narys atsiskaitęs (balansas 0, nėra laukiančių atsiskaitymų)
   const { error } = await supabase.rpc("pasalinti_nari", { p_kelione_id: kelionesId, p_naudotojas_id: naudotojasId });
   if (error) return { ok: false, klaida: dbKlaida(error) };
   atnaujinti(kelionesId);

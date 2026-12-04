@@ -322,7 +322,7 @@
     "jau_atsakyta": "Į šį atsiskaitymą jau atsakyta.",
     "negalima_saves": "Organizatorius negali pašalinti savęs.",
     "narys_nerastas": "Narys nerastas.",
-    "narys_skolingas": "Narys turi neapmokėtų skolų – pašalinti negalima.",
+    "narys_neatsiskaites": "Narys dar neatsiskaitęs – pašalinti galima tik tada, kai jo balansas 0,00 €.",
     "netinkama_diena": "Netinkama diena.",
     "iraso_nera": "Plano įrašas nerastas."
   },
@@ -361,7 +361,7 @@
       {
         "antraste": "Kur duomenys saugomi",
         "tekstas": [
-          "Duomenų bazė („Supabase“) yra Europos Sąjungos regione. Svetainė talpinama „Vercel“, laiškai siunčiami per el. pašto paslaugą."
+          "Duomenų bazė („Supabase“) yra Europos Sąjungos regione. Laiškai siunčiami per el. pašto paslaugą."
         ]
       },
       {
@@ -480,8 +480,8 @@
     "dalyvis": "Dalyvis",
     "balansas": "Balansas {suma}",
     "pasalinti": "Pašalinti narį {vardas}",
-    "negalimaPasalinti": "{vardas} turi neapmokėtų skolų – pašalinti negalima",
-    "paaiskinimas": "„+“ – nariui turi grąžinti, „−“ – narys turi grąžinti. Nario su neapmokėtomis skolomis pašalinti negalima.",
+    "negalimaPasalinti": "{vardas} dar neatsiskaitęs – pašalinti negalima",
+    "paaiskinimas": "„+“ – nariui turi grąžinti, „−“ – narys turi grąžinti. Pašalinti galima tik atsiskaičiusį narį (balansas 0,00 €).",
     "salintiAntraste": "Pašalinti narį?",
     "salintiTekstas": "„{vardas}“ nebematys kelionės ir negalės joje dalyvauti. Jo išlaidos, balsai ir žinutės liks.",
     "salinti": "Pašalinti",

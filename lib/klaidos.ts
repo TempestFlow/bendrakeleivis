@@ -13,7 +13,7 @@ export function authKlaida(kodas: string | undefined, numatytasis: Raktas = "ben
 
 /**
  * Duomenų bazės funkcijų klaida → tekstas. Mūsų Postgres funkcijos klaidos
- * „hint“ lauke grąžina raktą (pvz., „narys_skolingas“) – žr. supabase/migrations.
+ * „hint“ lauke grąžina raktą (pvz., „narys_neatsiskaites“) – žr. supabase/migrations.
  */
 export function dbKlaida(
   klaida: { hint?: string | null } | null | undefined,

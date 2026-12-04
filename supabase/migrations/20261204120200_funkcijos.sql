@@ -886,8 +886,11 @@ $$;
 -- Nariai ir kelionės užbaigimas
 -- ---------------------------------------------------------------------
 
--- Organizatorius pašalina narį (taisyklė 8). Nario su skola (balansas < 0)
--- pašalinti negalima. Pašalintas narys kelionės nebemato, jo įrašai lieka.
+-- Organizatorius pašalina narį (taisyklė 8). Pašalinti galima tik visiškai
+-- atsiskaičiusį narį: balansas = 0 ir nėra laukiančių atsiskaitymų, kuriuose
+-- jis mokėtojas ar gavėjas. Kitaip pašalintas narys liktų su skola ar su
+-- pinigais, kurių nebegalėtų patvirtinti (jis kelionės nebemato).
+-- Pašalintas narys kelionės nebemato, jo įrašai lieka.
 create function public.pasalinti_nari(p_kelione_id uuid, p_naudotojas_id uuid)
 returns void
 language plpgsql
@@ -911,9 +914,13 @@ begin
   ) then
     raise exception 'Narys nerastas.' using errcode = 'P0002', hint = 'narys_nerastas';
   end if;
-  if public.nario_balansas(p_kelione_id, p_naudotojas_id) < 0 then
-    raise exception 'Narys turi neapmokėtų skolų – pašalinti negalima.'
-      using errcode = '22023', hint = 'narys_skolingas';
+  if public.nario_balansas(p_kelione_id, p_naudotojas_id) <> 0 or exists (
+    select 1 from public.atsiskaitymas
+    where kelione_id = p_kelione_id and busena = 'laukia'
+      and (moketojas_id = p_naudotojas_id or gavejas_id = p_naudotojas_id)
+  ) then
+    raise exception 'Narys dar neatsiskaitęs – pašalinti negalima.'
+      using errcode = '22023', hint = 'narys_neatsiskaites';
   end if;
 
   update public.naryste set busena = 'pasalintas'

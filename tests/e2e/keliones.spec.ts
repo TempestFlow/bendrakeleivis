@@ -87,8 +87,8 @@ test.describe("Mano kelionės ir kūrimas", () => {
 
   test("TA42 Varpelis, skirtukų skaitikliai ir „Reikia jūsų dėmesio“ skaičiuojami iš duomenų", async ({ page }) => {
     await prisijungti(page, "jonas");
-    // Jonui: Romos datos, Koliziejus, Tomo grąžinimas ir jūros kelionės kryptis
-    await expect(page.getByRole("button", { name: "Pranešimai: 4 nauji" })).toBeVisible();
+    // Jonui: Romos datos, Koliziejus ir Tomo grąžinimas (kaip 11 ir 14 maketuose)
+    await expect(page.getByRole("button", { name: "Pranešimai: 3 nauji" })).toBeVisible();
     await page.goto(ROMA);
     const demesys = page.getByRole("region", { name: /Reikia jūsų dėmesio/ });
     await expect(demesys.getByRole("listitem")).toHaveCount(3);
@@ -134,28 +134,35 @@ test.describe("Organizatoriaus veiksmai", () => {
     await prisijungti(page, "jonas");
     await page.goto(ROMA);
     const nariai = nariuKortele(page);
-    // Tomas skolingas (−178,00 €) – mygtukas neaktyvus
-    await expect(nariai.getByRole("button", { name: "Pašalinti narį Tomas" })).toBeDisabled();
-    await expect(nariai.getByRole("button", { name: "Pašalinti narį Eglė" })).toBeDisabled();
-    // Onai turi grąžinti (+62,00 €) – šalinti galima
-    await nariai.getByRole("button", { name: "Pašalinti narį Ona" }).click();
+    // Neatsiskaičiusių narių (Tomas −178,00 €, Eglė −26,00 €, Ona +62,00 €) šalinti negalima
+    for (const vardas of ["Tomas", "Eglė", "Ona"]) {
+      await expect(nariai.getByRole("button", { name: `Pašalinti narį ${vardas}` })).toBeDisabled();
+    }
+
+    // Rūta prisijungia pagal kvietimą – jos balansas 0,00 €, todėl ją pašalinti galima
+    const kitas = await browser.newContext();
+    const ruta = await kitas.newPage();
+    await prisijungti(ruta, "ruta");
+    await ruta.goto(`/k/${ROMOS_KVIETIMO_KODAS}`);
+    await expect(ruta.getByRole("heading", { level: 1, name: "Kelionė į Romą" })).toBeVisible();
+
+    await page.reload();
+    await nariai.getByRole("button", { name: "Pašalinti narį Rūta" }).click();
     const langas = page.getByRole("dialog", { name: "Pašalinti narį?" });
-    await expect(langas).toContainText("„Ona“ nebematys kelionės");
+    await expect(langas).toContainText("„Rūta“ nebematys kelionės");
     await langas.getByRole("button", { name: "Pašalinti" }).click();
     await expect(page.getByText("Narys pašalintas")).toBeVisible();
-    await expect(nariai.getByRole("heading", { name: "Nariai (3)" })).toBeVisible();
-    await expect(nariai.getByText("Ona", { exact: true })).toHaveCount(0);
+    await expect(nariai.getByRole("heading", { name: "Nariai (4)" })).toBeVisible();
+    await expect(nariai.getByText("Rūta", { exact: true })).toHaveCount(0);
 
-    const { data } = await admin.from("naryste").select("busena").eq("kelione_id", KELIONES.roma).eq("naudotojas_id", PASKYROS.ona.id).single();
+    const { data } = await admin.from("naryste").select("busena").eq("kelione_id", KELIONES.roma).eq("naudotojas_id", PASKYROS.ruta.id).single();
     expect(data!.busena).toBe("pasalintas");
 
-    // Ona kelionės nebemato
-    const kitas = await browser.newContext();
-    const ona = await kitas.newPage();
-    await prisijungti(ona, "ona");
-    await expect(ona.getByText("Kelionė į Romą")).toHaveCount(0);
-    await ona.goto(ROMA);
-    await expect(ona.getByRole("heading", { name: "Kelionė nerasta" })).toBeVisible();
+    // Rūta kelionės nebemato
+    await ruta.goto("/keliones");
+    await expect(ruta.getByText("Kelionė į Romą")).toHaveCount(0);
+    await ruta.goto(ROMA);
+    await expect(ruta.getByRole("heading", { name: "Kelionė nerasta" })).toBeVisible();
     await kitas.close();
   });
 
