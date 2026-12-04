@@ -39,9 +39,9 @@ Vietinės Supabase adresai: API `http://127.0.0.1:54321`, valdymo pultas `http:/
 | `npm run build` | sukompiliuoja gamybinę versiją |
 | `npm run lint` | ESLint |
 | `npm test` | vienetų testai (Vitest) |
-| `npm run test:api` | API testai: RLS, apribojimai, priminimai (reikia veikiančios vietinės Supabase) – *nuo 2 etapo* |
+| `npm run test:api` | API testai: RLS, apribojimai, priminimai (reikia veikiančios vietinės Supabase) |
 | `npm run test:e2e` | naršyklės testai (Playwright; patys sukompiliuoja ir paleidžia sistemą prievade 3100) |
-| `npm run seed` | demonstracinės paskyros ir duomenys (galima leisti kelis kartus – rezultatas tas pats) – *nuo 2 etapo* |
+| `npm run seed` | demonstracinės paskyros ir duomenys (galima leisti kelis kartus – rezultatas tas pats) |
 | `npm run screenshots` | ekrano nuotraukos į `docs/screenshots/` – *10 etape* |
 
 Kiekvieno automatinio testo pavadinimas prasideda TA numeriu iš `docs/testavimo_atvejai.md` (pvz., `TA55 Suma eurais…`).
@@ -75,7 +75,12 @@ lib/
   formatai.ts           datos, laikas, sumos lietuviškai
   i18n.ts               t() – tekstai iš kalbos failo
 messages/lt.json        visi sąsajos tekstai (N10.3)
-supabase/               migracijos ir vietinės Supabase nustatymai – nuo 2 etapo
+scripts/
+  seed.ts               `npm run seed`
+  demo/                 demonstracinių duomenų konstantos (fiksuoti UUID) ir kūrimas
+supabase/
+  config.jsonc          vietinės Supabase nustatymai (Supabase CLI 3)
+  migrations/           lentelės, teisės (RLS), funkcijos ir trigeriai
 tests/unit, tests/api, tests/e2e
 ```
 
@@ -88,6 +93,44 @@ tests/unit, tests/api, tests/e2e
 - **Formatai** – `lib/formatai.ts`: `suma(12.5)` → „12,50 €“, `data(…)` → „2027-06-10“, laikas – Lietuvos laiku („14:30“).
 - Next.js **Cache Components** neįjungti: beveik visi puslapiai priklauso nuo naudotojo, todėl paprasčiau juos generuoti kiekvienai užklausai.
 
+## Duomenų bazė
+
+Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supabase/migrations/`):
+
+1. **`…_lenteles.sql`** – 12 lentelių, būsenų reikšmės (`CHECK`), sumos > 0, žinutė 1–1000 simbolių, unikalus el. paštas ir kvietimo kodas, datų intervalo patikra ir kt.
+2. **`…_teises.sql`** – eilučių lygio saugumas (RLS) **visose** lentelėse ir stulpelių teisės. Kelionės duomenis mato tik aktyvūs jos nariai, todėl administratorius jų nemato. Tiesiogiai keisti galima tik paprastus dalykus (savo vardą, savo pasiūlymą, kol balsuojama, savo žinutės ištrynimą, organizatoriui – planą, kvietimus ir rezervacijas), ir tik leidžiamus stulpelius – pvz., niekas negali pats nustatyti pasiūlymui būsenos „priimtas“. Trigeris `tikrinti_neuzbaigta` neleidžia nieko keisti užbaigtoje kelionėje.
+3. **`…_funkcijos.sql`** – vaizdas `nariu_balansai` ir funkcijos, kviečiamos per `supabase.rpc()`. Kiekviena vykdoma vienoje transakcijoje ir pati tikrina teises pagal `auth.uid()`:
+
+| Funkcija | Ką daro |
+|---|---|
+| `sukurti_kelione` | sukuria kelionę, kūrėjas – organizatorius |
+| `kvietimo_informacija` | kvietimo juostos duomenys (ir neprisijungusiam) |
+| `prisijungti_pagal_kvietima` | naudotojas tampa dalyviu |
+| `balsuoti` | įrašo balsą ir, jei balsavo visi, nustato rezultatą (vieta → dienų planas, kryptis/datos → kelionė) |
+| `pasirinkti_lygiuju_varianta` | organizatorius sprendžia lygiąsias |
+| `perrikiuoti_plana` | dienų plano tvarka (tempimas) |
+| `issaugoti_islaida` | nauja arba pakeista išlaida su dalimis (centais) |
+| `pazymeti_atsiskaityma`, `atsakyti_i_atsiskaityma` | „Pažymėti, kad grąžinau“; patvirtinti ar atmesti (tik gavėjas) |
+| `pasalinti_nari` | tik organizatorius; nario su skola – negalima |
+| `uzbaigti_kelione` | kelionė tampa tik peržiūrai |
+| `pazymeti_prisijungima` | atnaujina paskutinio prisijungimo laiką |
+
+Trigeriai: `sukurti_naudotoja` (atsiradus `auth.users` eilutei sukuriamas `naudotojas`), balsavimų perskaičiavimas pasikeitus nariams ar paskyros būsenai, krypties ir datų siūlymo draudimas po išrinkimo.
+
+### Demonstracinės paskyros (`npm run seed`)
+
+Slaptažodis visoms: **`Demo12345`**.
+
+| El. paštas | Kas |
+|---|---|
+| `jonas@example.com` | Jonas – „Kelionės į Romą“ organizatorius |
+| `ona@example.com`, `tomas@example.com`, `egle@example.com` | Romos kelionės dalyviai |
+| `lina@example.com` | „Savaitgalio prie jūros“ organizatorė; `mantas@`, `ruta@`, `agne@example.com` – dalyviai |
+| `admin@example.com` | administratorius |
+| `petras@example.com` | užblokuotas (prisijungti negali) |
+
+Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelionė į Rygą“ (Jonas, Ona). Kvietimo į Romą nuoroda – `/k/7fQ2mX9pLs4dR8vT`.
+
 ## Sprendimai, kurių specifikacija tiesiogiai nenurodo
 
 1. Demonstracinių paskyrų el. paštai – `@example.com` (kaip `CLAUDE.md`), nors maketuose rodoma `@pastas.lt`.
@@ -97,6 +140,10 @@ tests/unit, tests/api, tests/e2e
 5. Jei naršyklė dar neturi įrašo apie perskaitytas žinutes, „matytomis“ laikomos žinutės iki paskutinės savo žinutės (arba prisijungimo prie kelionės).
 6. Nario, kurio balansas teigiamas (jam skolingi), pašalinti galima (kaip 11 makete) – jo balansas lieka suvestinėje su žyme „(pašalintas)“, kad balansų suma liktų 0.
 7. Duomenų kopija paprašius (N13.2) – aprašyta privatumo politikoje, atskiros funkcijos nėra.
+8. Pašalintas narys, atidaręs galiojantį kvietimą, vėl tampa aktyviu dalyviu.
+9. Atsiskaitymo suma duomenų bazėje ribojama mažesniąja iš dviejų: skolininko likusia skola ir gavėjui likusia grąžinti suma (atėmus laukiančius atsiskaitymus). Tikslią ribą pagal siūlomą pervedimą (`lib/skolos.ts`) tikrina serverio veiksmas.
+10. „Ištrinta“ žinutė duomenų bazėje lieka (keičiama tik būsena, N6.4), sąsaja vietoje jos rodo „Žinutė ištrinta“.
+11. Demonstraciniai pokalbio ir naujausio pasiūlymo laikai – šiandien 10:40–10:52 (jei `npm run seed` leidžiamas iki 11 val. – vakar), kad jie nebūtų ateityje.
 
 ## Nukrypimai nuo D3
 
