@@ -7,14 +7,16 @@ type Savybes = InputHTMLAttributes<HTMLInputElement> & {
   /** Klaida rodoma prie lauko ir pasako, ką pataisyti (N4.1). */
   klaida?: string;
   pagalba?: string;
+  /** Pvz., „sr-only“ – etiketė lieka ekrano skaitytuvams, bet nerodoma (kai lauką aiškina antraštė). */
+  etiketesKlases?: string;
 };
 
 /** Formos laukas su etikete (label), pagalbos tekstu ir klaida – visi susieti per aria atributus. */
-export function TekstoLaukas({ id, etikete, klaida, pagalba, className = "", ...kitos }: Savybes) {
+export function TekstoLaukas({ id, etikete, klaida, pagalba, etiketesKlases = "", className = "", ...kitos }: Savybes) {
   const aprasai = [klaida ? `${id}-klaida` : null, pagalba ? `${id}-pagalba` : null].filter(Boolean).join(" ");
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium">
+      <label htmlFor={id} className={`mb-1 block text-sm font-medium ${etiketesKlases}`}>
         {etikete}
       </label>
       <input
