@@ -1,0 +1,183 @@
+{
+  "programa": {
+    "pavadinimas": "Bendrakeleivis",
+    "aprasymas": "Draugų grupės kelionės planavimas kartu: pasiūlymai, balsavimas, dienų planas, bendros išlaidos ir pokalbis.",
+    "pereitiPrieTurinio": "Pereiti prie turinio"
+  },
+  "virsutineJuosta": {
+    "pagrindinisMeniu": "Pagrindinis meniu",
+    "manoKeliones": "Mano kelionės",
+    "pranesimai": "Pranešimai",
+    "pranesimuSkaicius": {
+      "one": "Pranešimai: {n} naujas",
+      "few": "Pranešimai: {n} nauji",
+      "other": "Pranešimai: {n} naujų"
+    },
+    "naujuPranesimuNera": "Naujų pranešimų nėra",
+    "naudotojoMeniu": "Naudotojo meniu",
+    "paskyra": "Paskyra",
+    "atsijungti": "Atsijungti",
+    "administravimas": "Administravimas",
+    "paskyros": "Paskyros"
+  },
+  "kelione": {
+    "busena": {
+      "planuojama": "Planuojama",
+      "uzbaigta": "Užbaigta"
+    },
+    "kryptis": "Kryptis: {kryptis}",
+    "kryptisRenkama": "Kryptis: renkama",
+    "datosRenkamos": "datos renkamos",
+    "datosRenkamosBalsavo": "datos renkamos (balsavo {balsavo} iš {is})",
+    "nariai": {
+      "one": "{n} narys",
+      "few": "{n} nariai",
+      "other": "{n} narių"
+    },
+    "pakviesti": "Pakviesti",
+    "atgal": "Atgal į mano keliones",
+    "nariuSarasas": "Kelionės nariai: {vardai}"
+  },
+  "skirtukai": {
+    "kelionesSkirtukai": "Kelionės skirtukai",
+    "apzvalga": "Apžvalga",
+    "pasiulymai": "Pasiūlymai",
+    "dienuPlanas": "Dienų planas",
+    "planas": "Planas",
+    "islaidos": "Išlaidos",
+    "pokalbis": "Pokalbis",
+    "skaitiklis": {
+      "one": "{n} naujas",
+      "few": "{n} nauji",
+      "other": "{n} naujų"
+    }
+  },
+  "bendra": {
+    "issaugoti": "Išsaugoti",
+    "atsaukti": "Atšaukti",
+    "uzdaryti": "Uždaryti",
+    "istrinti": "Ištrinti",
+    "keisti": "Keisti",
+    "patvirtinti": "Patvirtinti",
+    "kraunama": "Kraunama…",
+    "nepavykoIssaugoti": "Nepavyko išsaugoti, bandykite dar kartą",
+    "nepavykoIkelti": "Nepavyko įkelti duomenų, bandykite dar kartą",
+    "jus": "jūs"
+  },
+  "pranesimuTipai": {
+    "informacija": "Informacija",
+    "ispejimas": "Įspėjimas",
+    "klaida": "Klaida",
+    "sekme": "Atlikta"
+  },
+  "klaidos": {
+    "nerastaAntraste": "Puslapis nerastas",
+    "nerastaTekstas": "Tokio puslapio nėra arba jis jums nepasiekiamas.",
+    "klaidaAntraste": "Kažkas nepavyko",
+    "klaidaTekstas": "Nepavyko atidaryti puslapio. Bandykite dar kartą po kelių akimirkų.",
+    "bandytiDarKarta": "Bandyti dar kartą",
+    "griztiIKeliones": "Grįžti į mano keliones"
+  },
+  "kurimas": {
+    "antraste": "Išdėstymo peržiūra",
+    "paaiskinimas": "Šis langas matomas tik kūrimo režimu: jame parodyti bendri sąsajos komponentai su maketų duomenimis. Tikri langai bus sukurti kituose etapuose.",
+    "pranesimuPavyzdziai": "Pranešimų pavyzdžiai",
+    "informacija": "Sukūrus kelionę iškart parodoma kvietimo nuoroda draugams.",
+    "ispejimas": "Liko neapmokėtų skolų – prieš užbaigdami kelionę pasitikrinkite suvestinę.",
+    "klaida": "Įveskite sumą, didesnę už 0",
+    "sekme": "Išlaida išsaugota",
+    "rodytiTrumpaPranesima": "Rodyti trumpą pranešimą",
+    "atidarytiPatvirtinima": "Atidaryti patvirtinimo langą",
+    "patvirtinimoAntraste": "Užblokuoti paskyrą?",
+    "patvirtinimoTekstas": "Naudotojas „Mantas“ (mantas@example.com) nebegalės prisijungti. Šio veiksmo atšaukti nebus galima.",
+    "patvirtinimoMygtukas": "Blokuoti",
+    "patvirtinta": "Patvirtinta",
+    "atsaukta": "Atšaukta – niekas nepakeista",
+    "mygtukai": "Mygtukai",
+    "pagrindinis": "Pagrindinis",
+    "antrinis": "Antrinis",
+    "pavojingas": "Pavojingas",
+    "neaktyvus": "Neaktyvus",
+    "naujaIslaida": "Nauja išlaida",
+    "zenkleliai": "Ženkleliai",
+    "isrinkta": "Išrinkta",
+    "balsuojama": "Balsuojama",
+    "istrinta": "Ištrinta",
+    "laukas": "Formos laukas",
+    "suma": "Suma",
+    "sumaPagalba": "Pvz., 12,50",
+    "naudotojoVardas": "Jonas",
+    "kelionesPavadinimas": "Kelionė į Romą",
+    "kryptis": "Roma",
+    "pranesimas1": "Kelionės datos – laukiama jūsų balso",
+    "pranesimas2": "Koliziejus – vietos pasiūlymas",
+    "pranesimas3": "Tomas pažymėjo, kad grąžino 142,00 €"
+  },
+  "privatumas": {
+    "antraste": "Privatumo politika",
+    "atnaujinta": "Atnaujinta 2026-12-04",
+    "ivadas": "„Bendrakeleivis“ – VILNIUS TECH studentų (grupė PRIf-23/1) kompleksinio projekto sistema draugų grupės kelionei planuoti. Čia paaiškiname, kokius asmens duomenis tvarkome, kodėl ir kokias teises turite pagal Bendrąjį duomenų apsaugos reglamentą (BDAR).",
+    "skyriai": [
+      {
+        "antraste": "Kokius duomenis renkame",
+        "tekstas": [
+          "Paskyros duomenis: vardą ir el. paštą (registruojantis arba iš „Google“ paskyros – tik vardą ir el. paštą), slaptažodžio maišą (pats slaptažodis nesaugomas), registracijos ir paskutinio prisijungimo laiką, paskyros būseną.",
+          "Kelionių duomenis, kuriuos įvedate patys: pasiūlymus ir balsus, dienų planą, išlaidas ir atsiskaitymus, pokalbio žinutes.",
+          "Banko ar mokėjimo kortelių duomenų nerenkame – sistema pinigų neperveda."
+        ]
+      },
+      {
+        "antraste": "Kam naudojame duomenis",
+        "tekstas": [
+          "Kad galėtumėte prisijungti, kartu su draugais planuoti kelionę ir gauti su ja susijusius laiškus: kvietimus, pranešimus apie naujus pasiūlymus, balsavimo rezultatus, atsiskaitymus ir priminimus balsuoti.",
+          "Reklamai ir analitikai duomenų nenaudojame ir niekam jų neparduodame."
+        ]
+      },
+      {
+        "antraste": "Teisinis pagrindas",
+        "tekstas": [
+          "Duomenis tvarkome, kad suteiktume paslaugą, kurios prašote, ir pagal sutikimą, kurį duodate registruodamiesi."
+        ]
+      },
+      {
+        "antraste": "Kas mato jūsų duomenis",
+        "tekstas": [
+          "Kelionės duomenis mato tik tos kelionės nariai. Sistemos administratorius mato tik paskyrų sąrašą (vardą, el. paštą, datas ir būseną) – kelionių ir pokalbių jis nemato."
+        ]
+      },
+      {
+        "antraste": "Kur duomenys saugomi",
+        "tekstas": [
+          "Duomenų bazė („Supabase“) yra Europos Sąjungos regione. Svetainė talpinama „Vercel“, laiškai siunčiami per el. pašto paslaugą."
+        ]
+      },
+      {
+        "antraste": "Slapukai",
+        "tekstas": [
+          "Naudojame tik būtinuosius slapukus – prisijungimo sesijai išlaikyti. Analitikos ir reklamos slapukų nenaudojame, todėl sutikimo jiems neprašome.",
+          "Naršyklės atmintyje saugome tik paskutinės perskaitytos pokalbio žinutės laiką, kad parodytume naujų žinučių skaičių."
+        ]
+      },
+      {
+        "antraste": "Kiek laiko saugome",
+        "tekstas": [
+          "Kol turite paskyrą. Ištrynus paskyrą el. paštas ir slaptažodžio maiša pašalinami, o kelionėse vietoj vardo rodoma „Buvęs narys“. Jūsų įvestos išlaidos, balsai ir žinutės lieka, kad kitų narių skolų suvestinė išliktų teisinga."
+        ]
+      },
+      {
+        "antraste": "Jūsų teisės",
+        "tekstas": [
+          "Galite peržiūrėti ir pakeisti savo duomenis lange „Paskyra“ ir ten pat ištrinti paskyrą.",
+          "Paprašę gausite savo duomenų kopiją per 1 mėnesį.",
+          "Turite teisę pateikti skundą Valstybinei duomenų apsaugos inspekcijai."
+        ]
+      },
+      {
+        "antraste": "Kontaktai",
+        "tekstas": [
+          "Dėl savo duomenų kreipkitės į projekto komandą: VILNIUS TECH, grupė PRIf-23/1."
+        ]
+      }
+    ]
+  }
+}
