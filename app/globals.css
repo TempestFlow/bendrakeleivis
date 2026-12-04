@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/*
+  Bendros spalvos ir šriftas. Maketai juodai balti, todėl paliekame tą pačią struktūrą
+  (ryškūs rėmeliai, pilki skirtukai), o pagrindiniams veiksmams pridedame vieną akcento spalvą.
+  Visos teksto ir fono poros atitinka WCAG 2.2 AA (kontrastas ≥ 4,5:1).
+*/
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-akcentas: #115e59; /* pagrindiniai mygtukai; su baltu tekstu kontrastas 7,6:1 */
+  --color-akcentas-tamsus: #134e4a; /* užvedus pelę, skaitikliai */
+  --color-akcentas-sviesus: #e6f4f2; /* aktyvūs filtrai, pažymėtos eilutės */
+}
+
+@layer base {
+  body {
+    @apply bg-neutral-50 text-neutral-900 antialiased;
+  }
+
+  /* Klaviatūros fokusas visada aiškiai matomas (N3.4) */
+  :focus-visible {
+    outline: 3px solid var(--color-akcentas);
+    outline-offset: 2px;
+  }
+
+  /* Tailwind nunulina <dialog> paraštes – grąžiname centravimą */
+  dialog {
+    margin: auto;
+  }
+}
