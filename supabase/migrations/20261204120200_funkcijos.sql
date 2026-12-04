@@ -689,7 +689,12 @@ $$;
 -- Išlaidos (verslo taisyklė 14, N6.2)
 -- ---------------------------------------------------------------------
 
--- Nauja išlaida (p_islaida_id = NULL) arba esamos keitimas (tik ją įvedęs narys).
+-- Nauja išlaida arba esamos keitimas (tik ją įvedęs narys):
+--   p_islaida_id = NULL – nauja išlaida su nauju id;
+--   p_islaida_id, kurio dar nėra – nauja išlaida su TUO id. Forma id sugeneruoja vieną
+--     kartą, todėl antras „Išsaugoti“ paspaudimas tik perrašo tą pačią išlaidą tomis pačiomis
+--     reikšmėmis – dublikatas nesukuriamas (N11.4, TA52);
+--   p_islaida_id, kuris jau yra – tos išlaidos keitimas.
 -- Suma dalijama LYGIAI tarp p_dalyviai, skaičiuojant centais:
 --   dalis = floor(centai / n), o likę centai po 1 atiduodami pirmiesiems
 --   nariams pagal narystės prisijungimo datą, tada pagal id.
@@ -723,11 +728,11 @@ begin
   perform public.uzrakinti_planuojama_kelione(p_kelione_id);
 
   if p_islaida_id is not null then
-    select * into v_sena from public.islaida where id = p_islaida_id and kelione_id = p_kelione_id;
-    if v_sena.id is null then
+    select * into v_sena from public.islaida where id = p_islaida_id for update;
+    if v_sena.id is not null and v_sena.kelione_id <> p_kelione_id then
       raise exception 'Išlaida nerasta.' using errcode = 'P0002', hint = 'islaida_nerasta';
     end if;
-    if v_sena.ivede_id <> v_naudotojas then
+    if v_sena.id is not null and v_sena.ivede_id <> v_naudotojas then
       raise exception 'Keisti galima tik savo įvestas išlaidas.'
         using errcode = '42501', hint = 'ne_jusu_islaida';
     end if;
@@ -766,9 +771,15 @@ begin
   end if;
 
   if v_sena.id is null then
-    insert into public.islaida (kelione_id, mokejo_id, ivede_id, suma, aprasymas, data)
-    values (p_kelione_id, p_mokejo_id, v_naudotojas, p_suma, trim(p_aprasymas), coalesce(p_data, current_date))
+    insert into public.islaida (id, kelione_id, mokejo_id, ivede_id, suma, aprasymas, data)
+    values (coalesce(p_islaida_id, gen_random_uuid()), p_kelione_id, p_mokejo_id, v_naudotojas,
+            p_suma, trim(p_aprasymas), coalesce(p_data, current_date))
+    on conflict (id) do nothing
     returning id into v_id;
+    -- Tą pačią akimirką tą pačią išlaidą jau įrašė kita (dviguba) užklausa – ji įrašė ir dalis
+    if v_id is null then
+      return p_islaida_id;
+    end if;
   else
     v_id := v_sena.id;
     update public.islaida

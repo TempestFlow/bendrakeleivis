@@ -1,5 +1,7 @@
 // Išlaidos, balansai ir atsiskaitymai duomenų bazėje (TS19–TS23).
 import { beforeAll, describe, expect, test } from "vitest";
+import { centais, nariuTvarka, type Islaida } from "@/lib/islaidos";
+import { balansaiCentais, type Atsiskaitymas } from "@/lib/skolos";
 import { admin, atkurti, balansai, kaip, KELIONES, naujaKelione, PASKYROS } from "./pagalba";
 
 beforeAll(atkurti);
@@ -17,6 +19,34 @@ describe("Išlaidų dalijimas ir balansai", () => {
       .select("naudotojas_id, balansas")
       .eq("kelione_id", KELIONES.roma);
     expect(data).toHaveLength(4);
+  });
+
+  test("TA33 Suvestinė TypeScript'e (lib/skolos.ts) sutampa su DB vaizdu nariu_balansai", async () => {
+    const [{ data: nariai }, { data: islaidos }, { data: atsiskaitymai }] = await Promise.all([
+      admin.from("naryste").select("naudotojas_id, prisijungimo_data").eq("kelione_id", KELIONES.roma),
+      admin.from("islaida").select("id, mokejo_id, ivede_id, suma, aprasymas, data, islaidos_dalis(naudotojas_id, suma)").eq("kelione_id", KELIONES.roma),
+      admin.from("atsiskaitymas").select("id, moketojas_id, gavejas_id, suma, busena, data").eq("kelione_id", KELIONES.roma),
+    ]);
+    const tvarka = nariuTvarka(nariai!.map((n) => ({ naudotojasId: n.naudotojas_id, prisijungimoData: n.prisijungimo_data }))).map((n) => n.naudotojasId);
+    const ts = balansaiCentais(
+      tvarka,
+      islaidos!.map(
+        (x): Islaida => ({
+          id: x.id,
+          mokejoId: x.mokejo_id,
+          ivedeId: x.ivede_id,
+          centai: centais(x.suma),
+          aprasymas: x.aprasymas,
+          data: x.data,
+          dalys: x.islaidos_dalis.map((d: { naudotojas_id: string; suma: number }) => ({ naudotojasId: d.naudotojas_id, centai: centais(d.suma) })),
+        }),
+      ),
+      atsiskaitymai!.map(
+        (a): Atsiskaitymas => ({ id: a.id, moketojasId: a.moketojas_id, gavejasId: a.gavejas_id, centai: centais(a.suma), busena: a.busena, data: a.data }),
+      ),
+    );
+    const db = await balansai(KELIONES.roma);
+    expect(Object.fromEntries([...ts].map(([id, c]) => [id, c / 100]))).toEqual(db);
   });
 
   test("TA30 100,00 € / 3 = 33,34 + 33,33 + 33,33 (likęs centas – anksčiausiai prisijungusiam)", async () => {
@@ -116,5 +146,81 @@ describe("Atsiskaitymai", () => {
     const b = await balansai(KELIONES.roma);
     expect(b[tomas.id]).toBe(-36);
     expect(b[jonas.id]).toBe(0);
+  });
+});
+
+describe("Išlaidos keitimas ir apribojimai", () => {
+  test("TA32 Ona keičia savo išlaidą, Tomas jos keisti ir ištrinti negali", async () => {
+    const { data: skrydis } = await admin
+      .from("islaida")
+      .select("id")
+      .eq("kelione_id", KELIONES.roma)
+      .eq("aprasymas", "Skrydžio bilietai")
+      .single();
+    const laukai = {
+      p_islaida_id: skrydis!.id,
+      p_kelione_id: KELIONES.roma,
+      p_mokejo_id: ona.id,
+      p_suma: 270,
+      p_aprasymas: "Skrydžio bilietai",
+      p_data: "2026-11-12",
+      p_dalyviai: [jonas.id, ona.id, tomas.id],
+    };
+
+    // Tomas – ne įvedęs narys: nei per funkciją, nei tiesiai lentelėje
+    const tomo = await (await kaip("tomas")).rpc("issaugoti_islaida", laukai);
+    expect(tomo.error?.hint).toBe("ne_jusu_islaida");
+    const tiesiogiai = await (await kaip("tomas")).from("islaida").update({ suma: 1 }).eq("id", skrydis!.id).select("id");
+    expect(tiesiogiai.data ?? []).toEqual([]);
+    const trynimas = await (await kaip("tomas")).from("islaida").delete().eq("id", skrydis!.id).select("id");
+    expect(trynimas.data).toEqual([]);
+
+    // Ona – gali; dalys ir balansai perskaičiuojami (270 / 3 = 90)
+    const onos = await (await kaip("ona")).rpc("issaugoti_islaida", laukai);
+    expect(onos.error).toBeNull();
+    expect(onos.data).toBe(skrydis!.id);
+    const { data: dalys } = await admin.from("islaidos_dalis").select("suma").eq("islaida_id", skrydis!.id);
+    expect(dalys!.map((d) => Number(d.suma))).toEqual([90, 90, 90]);
+    const b = await balansai(KELIONES.roma);
+    expect(b[ona.id]).toBe(82); // 270 − 90 − 18 − 80
+    expect(Object.values(b).reduce((s, x) => s + x, 0)).toBeCloseTo(0, 2);
+  });
+
+  test("TA52 Suma 0 atmetama, o dvigubas išsaugojimas su tuo pačiu id sukuria vieną išlaidą", async () => {
+    const k = await naujaKelione("jonas", ["ona"]);
+    const jono = await kaip("jonas");
+    const laukai = {
+      p_kelione_id: k,
+      p_mokejo_id: jonas.id,
+      p_aprasymas: "Vakarienė",
+      p_data: "2026-12-04",
+      p_dalyviai: [jonas.id, ona.id],
+    };
+
+    const nulis = await jono.rpc("issaugoti_islaida", { ...laukai, p_islaida_id: null, p_suma: 0 });
+    expect(nulis.error?.hint).toBe("netinkama_suma");
+    // Tiesiai į lentelę įrašyti negalima (tik per funkciją), o CHECK suma > 0 saugo bet kuriuo atveju
+    const tiesiogiai = await jono.from("islaida").insert({ kelione_id: k, mokejo_id: jonas.id, ivede_id: jonas.id, suma: 0, aprasymas: "Nulis" });
+    expect(tiesiogiai.error).not.toBeNull();
+    const adminu = await admin.from("islaida").insert({ kelione_id: k, mokejo_id: jonas.id, ivede_id: jonas.id, suma: 0, aprasymas: "Nulis" });
+    expect(adminu.error?.code).toBe("23514");
+
+    // Du tokie pat pateikimai vienu metu (dvigubas paspaudimas) – viena išlaida
+    const id = crypto.randomUUID();
+    const [pirmas, antras] = await Promise.all([
+      jono.rpc("issaugoti_islaida", { ...laukai, p_islaida_id: id, p_suma: 45.5 }),
+      jono.rpc("issaugoti_islaida", { ...laukai, p_islaida_id: id, p_suma: 45.5 }),
+    ]);
+    expect(pirmas.error).toBeNull();
+    expect(antras.error).toBeNull();
+    const { data: islaidos } = await admin.from("islaida").select("id, suma").eq("kelione_id", k);
+    expect(islaidos).toEqual([{ id, suma: 45.5 }]);
+    const { data: dalys } = await admin.from("islaidos_dalis").select("suma").eq("islaida_id", id);
+    expect(dalys!.map((d) => Number(d.suma)).sort()).toEqual([22.75, 22.75]);
+
+    // Svetimas id (kitos kelionės išlaida) – nerandama
+    const { data: roma } = await admin.from("islaida").select("id").eq("kelione_id", KELIONES.roma).limit(1).single();
+    const svetima = await jono.rpc("issaugoti_islaida", { ...laukai, p_islaida_id: roma!.id, p_suma: 1 });
+    expect(svetima.error?.hint).toBe("islaida_nerasta");
   });
 });

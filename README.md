@@ -153,6 +153,21 @@ tests/unit, tests/api, tests/e2e
   - šalina šiukšliadėže, su patvirtinimu – pasiūlymas lieka „priimtas“.
 - **Numeriai.** Rodomas numeris = vieta dienos sąraše. Ištrynus įrašą, DB `eiles_nr` gali turėti tarpų – tvarka nuo to nesikeičia.
 
+## Išlaidos ir atsiskaitymai
+
+- **Langas** `/keliones/[id]/islaidos` (14 maketas; telefone – 17 maketas b, c):
+  - viršuje suvestinė: visos išlaidos, kiek sumokėjote, jūsų dalis ir „Jums turi grąžinti“ / „Jūs turite grąžinti“;
+  - kairėje – išlaidos pagal datą; dešinėje – balansai ir „Kaip atsiskaityti“.
+- **Skaičiuojama centais** (sveikaisiais skaičiais), kad neliktų apvalinimo klaidų. Grynosios funkcijos:
+  - `lib/islaidos.ts` – lygus dalijimas: `floor(suma / n)`, o likę centai po 1 tenka pirmiesiems narių sąrašo tvarka (100,00 € / 3 = 33,34 + 33,33 + 33,33). Ta pati taisyklė – DB funkcijoje `issaugoti_islaida`, todėl formoje dalys rodomos iš karto ir sutampa su išsaugotomis;
+  - `lib/skolos.ts` – balansai (sumokėta − dalis + pervesta − gauta, tik patvirtinti atsiskaitymai), pervedimai (daugiausia skolingas moka tam, kuriam daugiausia turi būti grąžinta) ir riba „Pažymėti, kad grąžinau“.
+- **Suvestinė nesaugoma** – skaičiuojama kiekvieną kartą atidarius langą (R6.3). API testas tikrina, kad TypeScript rezultatas sutampa su DB vaizdu `nariu_balansai`.
+- **Išlaida** – nauja (`?nauja=1`) arba keičiama (`?keisti=<id>`) toje pačioje formoje. Keisti ir trinti gali tik ją įvedęs narys (RLS ir `issaugoti_islaida`). Ištrynimas – su patvirtinimo langu.
+- **Atsiskaitymas:**
+  - skolininkas prie savo pervedimo spaudžia „Pažymėti, kad grąžinau“ ir įveda sumą (pagal nutylėjimą – visa likusi);
+  - gavėjas mato kortelę su „Patvirtinti“ ir „Atmesti“, skirtuko „Išlaidos“ skaitiklį ir pranešimą varpelyje;
+  - el. laiškas gavėjui – 8 etape, kartu su kitais laiškais.
+
 ## Duomenų bazė
 
 Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supabase/migrations/`):
@@ -171,7 +186,7 @@ Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supa
 | `perrikiuoti_plana` | dienų plano tvarka (tempimas) |
 | `issaugoti_islaida` | nauja arba pakeista išlaida su dalimis (centais) |
 | `pazymeti_atsiskaityma`, `atsakyti_i_atsiskaityma` | „Pažymėti, kad grąžinau“; patvirtinti ar atmesti (tik gavėjas) |
-| `pasalinti_nari` | tik organizatorius; nario su skola – negalima |
+| `pasalinti_nari` | tik organizatorius; tik atsiskaičiusio nario (balansas 0, nėra laukiančių atsiskaitymų) |
 | `uzbaigti_kelione` | kelionė tampa tik peržiūrai |
 | `pazymeti_prisijungima` | atnaujina paskutinio prisijungimo laiką |
 
@@ -219,16 +234,19 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 24. Šalia tempimo yra mygtukai „Aukštyn“ / „Žemyn“: WCAG 2.2 SC 2.5.7 reikalauja, kad tempimą būtų galima pakeisti vienu paspaudimu.
 25. Laikas plane įvedamas tekstu formatu VV:MM (kaip datos – nepriklauso nuo naršyklės kalbos).
 26. Plane rodoma tiek dienų, kiek trunka kelionė. Kol datos neišrinktos – iki didžiausios dienos, nurodytos plane ar vietų pasiūlymuose (Romai – 3).
+27. Dvigubo pateikimo apsauga išlaidoms (N11.4). Ta pati suma ir aprašymas gali būti dvi tikros išlaidos (pvz., dvi kavos), todėl dublikato pagal reikšmes netikriname. Vietoj to forma naujai išlaidai vieną kartą sugeneruoja id, o `issaugoti_islaida` sukuria išlaidą su tuo id arba, jei ji jau yra, ją perrašo. Antras paspaudimas antros išlaidos nesukuria.
+28. Atsiskaitymo patvirtinimas ir atmetimas – su patvirtinimo langu, nes abu negrįžtami (06 būsenų diagrama).
+29. Jei du nariai turi vienodus balansus, pervedimų tvarką lemia narių sąrašo tvarka (prisijungimo data, tada id) – rezultatas visada tas pats.
+30. Išlaidos data įvedama tekstu formatu MMMM-MM-DD (kaip kelionės datos). Pagal nutylėjimą – šiandiena Lietuvos laiku.
+31. Jei išlaida pakeičiama ar ištrinama jau pažymėjus atsiskaitymą, laukiantis atsiskaitymas lieka. Gavėjas jį gali patvirtinti arba atmesti. Pervedimų sąraše tokia pora rodoma ir tada, kai siūlomo pervedimo nebėra.
+32. Formoje mokėtoju ir dalyviais galima pasirinkti tik aktyvius narius. Keičiant seną išlaidą, joje buvę jau pašalinti nariai lieka sąraše.
 
 ## Nukrypimai nuo D3
 
+- **Nario šalinimas (11 maketas, verslo taisyklė 8).** Makete Onos (+62,00 €) šalinimo mygtukas aktyvus – šalinti buvo draudžiama tik skolingo nario (balansas < 0). Komanda 2026-12-04 nusprendė griežčiau: šalinti galima tik nario, kurio balansas 0,00 € ir kuris neturi laukiančių atsiskaitymų. Todėl Onos mygtukas neaktyvus. D3 maketą ir aprašymą reikia pataisyti.
 - D3 atributas `naudotojas.slaptazodzio_maisa` fiziškai yra `auth.users.encrypted_password` („bcrypt“ maiša, kurią tvarko Supabase Auth) – atskiro stulpelio nėra.
 
 ## Žinomi apribojimai
 
-- Pašalintas narys kelionės nebemato, todėl negali patvirtinti jam grąžintų pinigų (tvirtina tik gavėjas).
-- Maketų skaičiai, priklausantys nuo duomenų, nuotraukose gali skirtis: varpelis Jonui rodys 4 (jis laukiamas balsuoti ir kelionėje „Savaitgalis prie jūros“), administravimo skaitikliai – tikras paskyrų skaičius.
-
-## Diegimas
-
-Aprašymas (Supabase debesis, Vercel, „Google“ OAuth, SMTP, priminimų užduotis) bus papildytas 10 etape.
+- Pašalinto nario balansas gali tapti ne 0 tik tada, kai po šalinimo pakeičiama ar ištrinama išlaida, kurioje jis dalyvavo. Toks balansas rodomas suvestinėje su žyme „(pašalintas)“, kad balansų suma liktų 0.
+- Maketų skaičiai, priklausantys nuo duomenų, nuotraukose gali skirtis: administravimo skaitikliai rodo tikrą paskyrų skaičių.
