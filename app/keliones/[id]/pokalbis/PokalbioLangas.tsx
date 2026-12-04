@@ -136,7 +136,8 @@ export function PokalbioLangas({ kelionesId, manoId, zinutes, vardai, prisijungi
         {zinutes.length === 0 ? (
           <p className="py-10 text-center text-neutral-600">{t("pokalbis.tuscia")}</p>
         ) : (
-          <ol role="log" className="space-y-4">
+          // role="log" – ant apgaubiančio elemento: ant <ol> jis panaikintų sąrašo semantiką
+          <div role="log"><ol className="space-y-4">
             {zinutes.map((z, i) => {
               const zyme = dienosZyme(z.issiusta);
               const naujaDiena = i === 0 || zyme !== dienosZyme(zinutes[i - 1].issiusta);
@@ -194,7 +195,7 @@ export function PokalbioLangas({ kelionesId, manoId, zinutes, vardai, prisijungi
                 </Fragment>
               );
             })}
-          </ol>
+          </ol></div>
         )}
       </div>
 

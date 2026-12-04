@@ -36,7 +36,7 @@ export default async function ManoKeliones({ searchParams }: Savybes) {
   return (
     <>
       <VirsutineJuosta {...juosta} />
-      <main id="turinys" className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 md:pb-10">
+      <main id="turinys" className="mx-auto w-full max-w-7xl px-4 pt-6 pb-40 md:pb-10">
         <div className={`grid gap-8 ${formaAtidaryta ? "lg:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
           {/* Telefone forma rodoma pirma, kad atsidariusi būtų matoma iškart */}
           {formaAtidaryta && (

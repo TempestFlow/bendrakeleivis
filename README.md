@@ -40,7 +40,7 @@ Vietinės Supabase adresai: API `http://127.0.0.1:54321`, valdymo pultas `http:/
 | `npm run lint` | ESLint |
 | `npm test` | vienetų testai (Vitest) |
 | `npm run test:api` | API testai: RLS, apribojimai, priminimai (reikia veikiančios vietinės Supabase) |
-| `npm run test:e2e` | naršyklės testai (Playwright; patys sukompiliuoja ir paleidžia sistemą prievade 3100) |
+| `npm run test:e2e` | naršyklės testai (Playwright; patys sukompiliuoja ir paleidžia sistemą prievaduose 3100 ir 3101) |
 | `npm run seed` | demonstracinės paskyros ir duomenys (galima leisti kelis kartus – rezultatas tas pats) |
 | `npm run screenshots` | ekrano nuotraukos į `docs/screenshots/` – *10 etape* |
 
@@ -124,7 +124,7 @@ tests/unit, tests/api, tests/e2e
 
 - **„Mano kelionės“** (`/keliones`, 10 maketas) – planuojamos ir užbaigtos kelionės, prisijungimas įvedus kvietimo kodą (arba įklijavus visą nuorodą), „Nauja kelionė“ (`/keliones?nauja=1`).
 - **Apžvalga** (`/keliones/[id]`, 11 maketas): „Reikia jūsų dėmesio“, „Kas jau nuspręsta“, rezervacijos (P5), nariai su balansais ir šalinimu, kvietimai, kelionės užbaigimas. Antraštė ir skirtukai – bendrame `app/keliones/[id]/layout.tsx`.
-- **Pranešimai sistemoje** (varpelis, skirtukų skaitikliai, „Reikia jūsų dėmesio“) skaičiuojami iš esamų duomenų (`lib/demesys.ts`): laukiantys balsavimai, lygiosios (organizatoriui), laukiantys atsiskaitymų patvirtinimai. Naujų žinučių skaitiklis atsiras su pokalbiu (8 etapas).
+- **Pranešimai sistemoje** (varpelis, skirtukų skaitikliai, „Reikia jūsų dėmesio“) skaičiuojami iš esamų duomenų (`lib/demesys.ts`): laukiantys balsavimai, lygiosios (organizatoriui), laukiantys atsiskaitymų patvirtinimai. Naujų žinučių skaitiklis – pagal paskutinės matytos žinutės laiką naršyklės `localStorage` (žr. „Pokalbis“).
 - **Kvietimo laiškas** siunčiamas per SMTP (`lib/pastas.ts`, `nodemailer`). Nepavykus bandoma iki 3 kartų, klaida rašoma į žurnalą, o kvietimas vis tiek sukuriamas – organizatorius mato įspėjimą su nuoroda, kurią gali nusiųsti pats (N7.4). Vietoje laiškai – Mailpit (http://localhost:54324).
 
 ## Pasiūlymai ir balsavimas
@@ -141,7 +141,7 @@ tests/unit, tests/api, tests/e2e
   - riba – ne daugiau kaip 1 užklausa per sekundę; vienodi atsakymai saugomi atmintyje (100 užklausų). Riba ir podėlis veikia viename serverio procese.
   - Jei paieška neveikia, pavadinimą galima įvesti ranka – pasiūlymas pateikiamas be koordinačių (N7.4).
 - **Žemėlapis** – grynas `leaflet` su OpenStreetMap plytelėmis ir priskyrimu „© OpenStreetMap contributors“ (N13.4).
-- **El. laiškai** apie naujus pasiūlymus ir balsavimo rezultatus bus 8 etape. Kol kas nariams pranešama varpeliu ir skirtukų skaitikliais.
+- **El. laiškai** apie naujus pasiūlymus ir balsavimo rezultatus – žr. „Pranešimai ir el. laiškai“.
 
 ## Dienų planas
 
@@ -208,6 +208,27 @@ tests/unit, tests/api, tests/e2e
   docker exec supabase_db_bendrakeleivis psql -U postgres -c "select public.paleisti_priminimus();"
   ```
   Atsakymas – `{"issiusta": N}`; be teisingo rakto – 401. Laiškus galima pamatyti Mailpit (http://localhost:54324).
+
+## Telefonas, prieinamumas ir greitis
+
+- **Telefonas** (< 768 px, 17 maketas): skirtukai – apatinė juosta, pagrindinis veiksmas – apvalus „+“, formos atsidaro visame lange („× Nauja išlaida · Išsaugoti“). Langai veikia nuo 360 px be horizontalaus slinkimo.
+- **Paspaudžiami elementai ≥ 44 × 44 px** (N14.4). E2E pagalbinė funkcija `perMaziElementai` (`tests/e2e/pagalba.ts`) 360 px ekrane matuoja visus matomus mygtukus, nuorodas, laukus, žymimuosius langelius (kartu su etikete) ir žemėlapio mastelio mygtukus. Išimtis, kaip WCAG 2.5.8, – nuorodos sakinio viduje. Testai taip pat tikrina, kad paslinkus iki apačios apvalus „+“ neuždengia turinio.
+- **WCAG 2.2 AA** (TA54): `tests/e2e/prieinamumas.spec.ts` paleidžia „axe“ (`@axe-core/playwright`, žymės `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) 14 langų kompiuterio ir telefono pločiu ir atidarytame patvirtinimo lange. Taip pat išlaida įvedama vien klaviatūra: Tab iki „Pereiti prie turinio“ ir „Nauja išlaida“, Enter, fokusas iškart sumoje, Space nuima narį, Enter išsaugo.
+- **Patvirtinimo langas** – naršyklės `<dialog>`: fokusas lange, pradžioje ant „Atšaukti“, Esc = „Atšaukti“, uždarius fokusas grįžta į mygtuką, kuris jį atidarė (TA56).
+- **Greitis** (TA49, `tests/e2e/greitis.spec.ts`, gamybinė versija, vietinė Supabase). Langas – nuo perėjimo iki matomo turinio (riba 3 s), veiksmas – nuo paspaudimo iki pranešimo (riba 1 s). Matavimas 2026-12-04:
+
+  | Langas ar veiksmas | Laikas |
+  |---|---|
+  | Mano kelionės | 142 ms |
+  | Apžvalga | 254 ms |
+  | Pasiūlymai | 243 ms |
+  | Dienų planas | 234 ms |
+  | Išlaidos | 265 ms |
+  | Pokalbis | 272 ms |
+  | Balsas | 237 ms |
+  | Išlaidos išsaugojimas | 221 ms |
+
+- **El. pašto sutrikimas** (TA57): `npm run test:e2e` paleidžia antrą tos pačios versijos serverį prievade 3101 su `SMTP_PORT=9` (uždarytas prievadas). Kvietimo laiško išsiųsti nepavyksta (3 bandymai, klaida žurnale), bet kvietimas sukuriamas, rodomas įspėjimas su nuoroda, sistema veikia toliau.
 
 ## Duomenų bazė
 
@@ -288,6 +309,9 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 36. Laiškai keliems gavėjams siunčiami lygiagrečiai. Jei nepavyko bent vienam, rodomas vienas įspėjimas. Administratoriui blokuojant paskyrą laiškų klaida nerodoma, tik įrašoma į žurnalą.
 37. Priminimų langas skaičiuojamas nuo pilnos valandos (užduotis 14:00:07 ima pasiūlymus, sukurtus [12:00; 13:00) prieš dvi paras). Kas valandą vykdoma užduotis kiekvieną pasiūlymą paima lygiai vieną kartą – nereikia stulpelio „priminta“. Ranka toje pačioje valandoje paleista užduotis tuos pačius priminimus išsiųstų dar kartą.
 38. Prisijungus prie kelionės per kvietimą balsavimo rezultatas nesikeičia (atsiranda naujas balsuotojas), todėl tada laiškų apie rezultatus nėra.
+39. Balsuojama be patvirtinimo lango, nors balso pakeisti negalima: 12 ir 17 maketuose „Už“, „Prieš“ ir „Balsuoti“ veikia iš karto, o mygtukų užrašai aiškiai pasako pasirinkimą. Patvirtinimo langas yra visur, kur kas nors ištrinama, šalinama, blokuojama, užbaigiama ar patvirtinama.
+40. Atidarius naujos išlaidos ar kelionės formą fokusas iškart pereina į pirmą lauką (forma rodoma tik ją atidarius). Pasiūlymų formoje to nėra – kompiuteryje ji matoma visada.
+41. Žemėlapio mastelio mygtukai – lietuviški („Priartinti“, „Nutolinti“) ir 44 × 44 px; „Leaflet“ numatytieji buvo angliški ir 30 × 30 px.
 
 ## Nukrypimai nuo D3
 

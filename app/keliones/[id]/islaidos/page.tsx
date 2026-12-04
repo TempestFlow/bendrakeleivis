@@ -112,7 +112,7 @@ export default async function Islaidos({ params, searchParams }: Savybes) {
   const pagalDatas = islaidos.reduce<Map<string, Islaida[]>>((m, x) => m.set(x.data, [...(m.get(x.data) ?? []), x]), new Map());
 
   return (
-    <main id="turinys" className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 md:pb-10">
+    <main id="turinys" className="mx-auto w-full max-w-7xl px-4 pt-6 pb-40 md:pb-10">
       <h2 className="sr-only">{t("islaidos.antraste")}</h2>
       {!planuojama && (
         <Pranesimas tipas="informacija" className="mb-6">

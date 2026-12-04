@@ -76,7 +76,7 @@ export function PrisijungimoForma({ kvietimas, grizti }: Savybes) {
           klaida={busena.klaidos?.slaptazodis}
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href="/prisijungti/atkurti" className="py-2 underline underline-offset-2">
+          <Link href="/prisijungti/atkurti" className="inline-flex min-h-11 items-center underline underline-offset-2">
             {t("prisijungimas.pamirsote")}
           </Link>
           <PateiktiMygtukas>{t("prisijungimas.mygtukas")}</PateiktiMygtukas>

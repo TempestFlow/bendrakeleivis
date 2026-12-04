@@ -28,3 +28,12 @@
     margin: auto;
   }
 }
+
+/* Žemėlapio mastelio mygtukai – ne mažesni nei 44 × 44 px (N14.4) */
+/* (konkretesnis selektorius nei leaflet.css, kuris įkeliamas vėliau) */
+.leaflet-container .leaflet-bar.leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+}
