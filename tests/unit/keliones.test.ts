@@ -107,6 +107,10 @@ const pasiulymas = (id: string, tipas: PasiulymoEilute["tipas"], reiksme: string
   busena,
   autoriusId: autorius,
   sukurta: `2026-11-2${id.length}`,
+  komentaras: null,
+  diena: tipas === "vieta" ? 1 : null,
+  platuma: null,
+  ilguma: null,
   balsai: [...uz.map((n) => ({ naudotojasId: n, reiksme: "uz" as const })), ...pries.map((n) => ({ naudotojasId: n, reiksme: "pries" as const }))],
 });
 const pasiulymai = [

@@ -197,8 +197,12 @@ test.describe("Organizatoriaus veiksmai", () => {
   test("TA11 Kelionės užbaigimas (TA56 – atšaukus niekas nepasikeičia)", async ({ page }) => {
     await prisijungti(page, "jonas");
     await page.goto(ROMA);
-    await page.getByRole("button", { name: "Užbaigti kelionę" }).click();
     const langas = page.getByRole("dialog", { name: "Užbaigti kelionę?" });
+    // Paspaudus dar prieš React „atgaivinant“ puslapį langas neatsidaro – bandoma iš naujo
+    await expect(async () => {
+      await page.getByRole("button", { name: "Užbaigti kelionę" }).click();
+      await expect(langas).toBeVisible({ timeout: 1000 });
+    }).toPass();
     // Perspėjimas apie neapmokėtas skolas
     await expect(langas).toContainText("Liko neapmokėtų skolų: Jonas +142,00 €, Ona +62,00 €, Tomas −178,00 €, Eglė −26,00 €.");
 

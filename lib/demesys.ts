@@ -34,6 +34,11 @@ export type PasiulymoEilute = {
   busena: "balsuojama" | "priimtas" | "atmestas" | "istrintas";
   autoriusId: string;
   sukurta: string;
+  komentaras: string | null;
+  /** Vietai: diena (≥ 1) ir koordinatės, jei vieta rasta žemėlapyje. */
+  diena: number | null;
+  platuma: number | null;
+  ilguma: number | null;
   balsai: { naudotojasId: string; reiksme: "uz" | "pries" }[];
 };
 

@@ -18,21 +18,21 @@ export function demesioTekstai(irasas: DemesioIrasas, kelionesId: string): Demes
         antraste: irasas.apklausa === "kryptis" ? t("apzvalga.kryptiesBalsavimas") : t("apzvalga.datuBalsavimas"),
         paaiskinimas: t("apzvalga.balsavoLaukiama", { balsavo: irasas.balsavo, is: irasas.is }),
         mygtukas: t("apzvalga.balsuoti"),
-        nuoroda: `${kelione}/pasiulymai`,
+        nuoroda: `${kelione}/pasiulymai#apklausa-${irasas.apklausa}`,
       };
     case "lygiosios":
       return {
         antraste: irasas.apklausa === "kryptis" ? t("apzvalga.kryptiesLygiosios") : t("apzvalga.datuLygiosios"),
         paaiskinimas: t("apzvalga.lygiosiosPaaiskinimas"),
         mygtukas: t("apzvalga.pasirinkti"),
-        nuoroda: `${kelione}/pasiulymai`,
+        nuoroda: `${kelione}/pasiulymai#apklausa-${irasas.apklausa}`,
       };
     case "vieta":
       return {
         antraste: t("apzvalga.vietosPasiulymas", { pavadinimas: irasas.pavadinimas }),
         paaiskinimas: t("apzvalga.siuloNebalsavote", { autorius: irasas.autorius }),
         mygtukas: t("apzvalga.balsuoti"),
-        nuoroda: `${kelione}/pasiulymai`,
+        nuoroda: `${kelione}/pasiulymai#p-${irasas.pasiulymasId}`,
       };
     case "atsiskaitymas":
       return {

@@ -25,3 +25,8 @@ export function supabaseViesasRaktas(): string {
 export function svetainesAdresas(): string {
   return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 }
+
+/** Nominatim reikalauja nurodyti sistemos pavadinimą (N7.1). */
+export function nominatimUserAgent(): string {
+  return process.env.NOMINATIM_USER_AGENT || "Bendrakeleivis/1.0";
+}
