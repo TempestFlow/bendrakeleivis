@@ -23,7 +23,7 @@ export type KelionesSuvestine = {
   nariai: NarioEilute[];
   /** Visi neištrinti pasiūlymai su balsais (vietos, krypties ir datų). */
   pasiulymai: PasiulymoEilute[];
-  /** Atsiskaitymai, laukiantys šio naudotojo patvirtinimo. */
+  /** Visi kelionės laukiantys atsiskaitymai (dėmesiui – tik tie, kurių gavėjas šis naudotojas). */
   atsiskaitymai: AtsiskaitymoEilute[];
   /** Narių balansai eurais (vaizdas nariu_balansai). */
   balansai: Map<string, number>;
@@ -66,7 +66,6 @@ export const manoKelioniuSuvestine = cache(async (naudotojasId: string): Promise
       .from("atsiskaitymas")
       .select("id, kelione_id, moketojas_id, gavejas_id, suma, busena")
       .in("kelione_id", idai)
-      .eq("gavejas_id", naudotojasId)
       .eq("busena", "laukia")
       .order("data"),
     supabase.from("nariu_balansai").select("kelione_id, naudotojas_id, balansas").in("kelione_id", idai),

@@ -1,6 +1,7 @@
 // Kelionės, kvietimai, nariai, dienų planas ir užbaigimas duomenų bazėje (TS5–TS10, TS18).
 import { beforeAll, describe, expect, test } from "vitest";
-import { admin, atkurti, kaip, KELIONES, naujaKelione, PASKYROS } from "./pagalba";
+import { ROMOS_KVIETIMO_KODAS } from "@/scripts/demo/duomenys";
+import { admin, atkurti, balansai, kaip, KELIONES, naujaKelione, PASKYROS } from "./pagalba";
 
 beforeAll(atkurti);
 
@@ -64,23 +65,51 @@ describe("Kelionės kūrimas ir kvietimai", () => {
 });
 
 describe("Narių šalinimas", () => {
-  test("TA16 Nario su skola pašalinti negalima, su teigiamu balansu – galima", async () => {
+  test("TA16 Pašalinti galima tik atsiskaičiusį narį (balansas 0,00 €)", async () => {
     const jonas = await kaip("jonas");
     const tomas = await jonas.rpc("pasalinti_nari", { p_kelione_id: KELIONES.roma, p_naudotojas_id: PASKYROS.tomas.id });
-    expect(tomas.error?.hint).toBe("narys_skolingas"); // Tomas −178,00 €
-
+    expect(tomas.error?.hint).toBe("narys_neatsiskaites"); // Tomas −178,00 €
     const ona = await jonas.rpc("pasalinti_nari", { p_kelione_id: KELIONES.roma, p_naudotojas_id: PASKYROS.ona.id });
-    expect(ona.error).toBeNull(); // Ona +62,00 €
+    expect(ona.error?.hint).toBe("narys_neatsiskaites"); // Onai turi grąžinti +62,00 €
 
-    // Pašalinta Ona kelionės nebemato, bet jos išlaidos lieka
-    const onosKlientas = await kaip("ona");
-    const { data } = await onosKlientas.from("kelione").select("id").eq("id", KELIONES.roma);
-    expect(data).toEqual([]);
-    const { data: islaidos } = await admin.from("islaida").select("id").eq("mokejo_id", PASKYROS.ona.id).eq("kelione_id", KELIONES.roma);
-    expect(islaidos).toHaveLength(1);
+    // Rūta prisijungia pagal kvietimą – jos balansas 0,00 €, todėl pašalinti galima
+    const rutosKlientas = await kaip("ruta");
+    expect((await rutosKlientas.rpc("prisijungti_pagal_kvietima", { p_kodas: ROMOS_KVIETIMO_KODAS })).error).toBeNull();
+    const ruta = await jonas.rpc("pasalinti_nari", { p_kelione_id: KELIONES.roma, p_naudotojas_id: PASKYROS.ruta.id });
+    expect(ruta.error).toBeNull();
+    const { data } = await rutosKlientas.from("kelione").select("id").eq("id", KELIONES.roma);
+    expect(data).toEqual([]); // pašalinta Rūta kelionės nebemato
+    const { data: naryste } = await admin.from("naryste").select("busena").eq("kelione_id", KELIONES.roma).eq("naudotojas_id", PASKYROS.ruta.id).single();
+    expect(naryste!.busena).toBe("pasalintas");
 
     const saves = await jonas.rpc("pasalinti_nari", { p_kelione_id: KELIONES.roma, p_naudotojas_id: PASKYROS.jonas.id });
     expect(saves.error?.hint).toBe("negalima_saves");
+  });
+
+  test("TA16 Nario su laukiančiu atsiskaitymu pašalinti negalima, net jei balansas 0,00 €", async () => {
+    const k = await naujaKelione("lina", ["jonas", "ona"]);
+    const ona = await kaip("ona");
+    const { data: islaidaId, error } = await ona.rpc("issaugoti_islaida", {
+      p_islaida_id: null,
+      p_kelione_id: k,
+      p_mokejo_id: PASKYROS.ona.id,
+      p_suma: 10,
+      p_aprasymas: "Kava",
+      p_data: "2026-12-01",
+      p_dalyviai: [PASKYROS.jonas.id, PASKYROS.ona.id],
+    });
+    expect(error).toBeNull();
+    // Jonas pažymi, kad grąžino 5,00 €, o Ona po to ištrina išlaidą
+    const pazymeta = await (await kaip("jonas")).rpc("pazymeti_atsiskaityma", { p_kelione_id: k, p_gavejas_id: PASKYROS.ona.id, p_suma: 5 });
+    expect(pazymeta.error).toBeNull();
+    expect((await ona.from("islaida").delete().eq("id", islaidaId)).error).toBeNull();
+    expect((await balansai(k))[PASKYROS.jonas.id]).toBe(0);
+
+    const lina = await kaip("lina");
+    const jonas = await lina.rpc("pasalinti_nari", { p_kelione_id: k, p_naudotojas_id: PASKYROS.jonas.id });
+    expect(jonas.error?.hint).toBe("narys_neatsiskaites");
+    const onosSalinimas = await lina.rpc("pasalinti_nari", { p_kelione_id: k, p_naudotojas_id: PASKYROS.ona.id });
+    expect(onosSalinimas.error?.hint).toBe("narys_neatsiskaites"); // Ona – laukiančio atsiskaitymo gavėja
   });
 });
 

@@ -56,11 +56,11 @@ test("TA17 Vietos pasiūlymas matomas nariams ir jiems pranešama", async ({ pag
   const p = await pasiulymas("Trastevere");
   expect(p).toMatchObject({ tipas: "vieta", busena: "balsuojama", diena: 2, platuma: 41.8867, ilguma: 12.4694, komentaras: "Vakarienė senamiestyje" });
 
-  // Jonas mato pasiūlymą ir naują pranešimą varpelyje (buvo 4)
+  // Jonas mato pasiūlymą ir naują pranešimą varpelyje (buvo 3)
   const kitas = await browser.newContext();
   const jono = await kitas.newPage();
   await prisijungti(jono, "jonas");
-  await expect(jono.getByRole("button", { name: "Pranešimai: 5 nauji" })).toBeVisible();
+  await expect(jono.getByRole("button", { name: "Pranešimai: 4 nauji" })).toBeVisible();
   await jono.goto(PASIULYMAI);
   await expect(kortele(jono, "Trastevere").getByText("2 diena · siūlo Ona")).toBeVisible();
   await kitas.close();

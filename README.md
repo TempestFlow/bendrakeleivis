@@ -15,7 +15,7 @@ Specifikacija: [`CLAUDE.md`](CLAUDE.md), [`docs/reikalavimai.md`](docs/reikalavi
 | Žemėlapis | Leaflet + OpenStreetMap, vietų paieška – Nominatim |
 | Laiškai | nodemailer per SMTP (vietoje – Mailpit) |
 | Testai | Vitest (vienetų ir API), Playwright (naršyklės), axe (prieinamumas) |
-| Talpinimas | Vercel, kodas – GitHub |
+| Talpinimas | tik kompiuteryje (vietinė Supabase per Supabase CLI), kodas – GitHub |
 
 ## Paleidimas kompiuteryje
 
@@ -48,7 +48,7 @@ Kiekvieno automatinio testo pavadinimas prasideda TA numeriu iš `docs/testavimo
 
 ## Aplinkos kintamieji
 
-Visi išvardyti [`.env.example`](.env.example). Slapti raktai laikomi tik `.env.local` (vietoje) ir Vercel nustatymuose (gamyboje) – į GitHub jie nepatenka (N12.7).
+Visi išvardyti [`.env.example`](.env.example). Slapti raktai laikomi tik `.env.local` – į GitHub jie nepatenka (N12.7).
 
 | Kintamasis | Paskirtis |
 |---|---|
@@ -114,7 +114,7 @@ tests/unit, tests/api, tests/e2e
 - **Registracija ir prisijungimas** – `/prisijungti` (vienas langas, 09 maketas), serverio veiksmai `lib/veiksmai/paskyros.ts`. Sesija laikoma tik būtinuosiuose slapukuose; `proxy.ts` ją atnaujina ir neprisijungusį naudotoją iš `/keliones`, `/paskyra`, `/admin` nukreipia prisijungti (po prisijungimo grąžina atgal).
 - **Užraktas po 5 nesėkmingų bandymų (N12.5).** Bandymų skaičius ir užrakto pabaiga laikomi Supabase Auth paskyros `app_metadata` (`nesekmingi_bandymai`, `uzrakinta_iki`) – jas keičia tik serveris, todėl D3 modelio keisti nereikėjo. Logika – `lib/uzraktas.ts`. Trukmė – `LOGIN_LOCK_MINUTES` (E2E testuose 0,1 min.).
 - **Užblokuota paskyra** – `naudotojas.busena = 'uzblokuota'` ir Supabase Auth draudimas (`ban_duration`). Jei sesija dar galioja, kitas puslapio atidarymas naudotoją atjungia (`/auth/atsijungti`).
-- **Slaptažodžio atkūrimas (P1)** – Supabase Auth laiškas pagal lietuvišką šabloną `supabase/templates/atkurimas.html`; nuoroda veda į `/auth/patvirtinti` ir galioja 1 val. (`otp_expiry = 3600`). Vietoje laiškai – Mailpit (http://localhost:54324). **Debesyje** tą patį šabloną reikia įklijuoti Supabase skydelyje: *Authentication → Email Templates → Reset password*, temą – „Slaptažodžio atkūrimas – Bendrakeleivis“.
+- **Slaptažodžio atkūrimas (P1)** – Supabase Auth laiškas pagal lietuvišką šabloną `supabase/templates/atkurimas.html`; nuoroda veda į `/auth/patvirtinti` ir galioja 1 val. (`otp_expiry = 3600`). Vietoje laiškai – Mailpit (http://localhost:54324).
 - **„Google“ prisijungimas** įjungiamas `supabase/config.jsonc` (`auth.external.google.enabled = true`) ir aplinkos kintamaisiais `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` („Google Cloud“ OAuth kliento duomenys; grįžimo adresas `http://127.0.0.1:54321/auth/v1/callback`). Kol neįjungta, mygtukas parodo pranešimą „Prisijungimas su „Google“ šiuo metu neveikia“. Pirmą kartą prisijungus paskyrą su „Google“ vardu ir el. paštu sukuria DB trigeris (TA5 – rankinis).
 - **Paskyros ištrynimas (P2)** – `/paskyra`: būsena „istrinta“, vardas „Buvęs narys“, el. paštas pašalinamas, Auth paskyra ištrinama; išlaidos, balsai ir žinutės lieka.
 - **Administravimas** – `/admin/paskyros` (16 maketas): skaitikliai, paieška tik paspaudus „Ieškoti“ (tekstas ekranuojamas – `lib/paieska.ts`), filtrai, puslapiai po 20, blokavimas su patvirtinimu.
@@ -153,6 +153,21 @@ tests/unit, tests/api, tests/e2e
   - šalina šiukšliadėže, su patvirtinimu – pasiūlymas lieka „priimtas“.
 - **Numeriai.** Rodomas numeris = vieta dienos sąraše. Ištrynus įrašą, DB `eiles_nr` gali turėti tarpų – tvarka nuo to nesikeičia.
 
+## Išlaidos ir atsiskaitymai
+
+- **Langas** `/keliones/[id]/islaidos` (14 maketas; telefone – 17 maketas b, c):
+  - viršuje suvestinė: visos išlaidos, kiek sumokėjote, jūsų dalis ir „Jums turi grąžinti“ / „Jūs turite grąžinti“;
+  - kairėje – išlaidos pagal datą; dešinėje – balansai ir „Kaip atsiskaityti“.
+- **Skaičiuojama centais** (sveikaisiais skaičiais), kad neliktų apvalinimo klaidų. Grynosios funkcijos:
+  - `lib/islaidos.ts` – lygus dalijimas: `floor(suma / n)`, o likę centai po 1 tenka pirmiesiems narių sąrašo tvarka (100,00 € / 3 = 33,34 + 33,33 + 33,33). Ta pati taisyklė – DB funkcijoje `issaugoti_islaida`, todėl formoje dalys rodomos iš karto ir sutampa su išsaugotomis;
+  - `lib/skolos.ts` – balansai (sumokėta − dalis + pervesta − gauta, tik patvirtinti atsiskaitymai), pervedimai (daugiausia skolingas moka tam, kuriam daugiausia turi būti grąžinta) ir riba „Pažymėti, kad grąžinau“.
+- **Suvestinė nesaugoma** – skaičiuojama kiekvieną kartą atidarius langą (R6.3). API testas tikrina, kad TypeScript rezultatas sutampa su DB vaizdu `nariu_balansai`.
+- **Išlaida** – nauja (`?nauja=1`) arba keičiama (`?keisti=<id>`) toje pačioje formoje. Keisti ir trinti gali tik ją įvedęs narys (RLS ir `issaugoti_islaida`). Ištrynimas – su patvirtinimo langu.
+- **Atsiskaitymas:**
+  - skolininkas prie savo pervedimo spaudžia „Pažymėti, kad grąžinau“ ir įveda sumą (pagal nutylėjimą – visa likusi);
+  - gavėjas mato kortelę su „Patvirtinti“ ir „Atmesti“, skirtuko „Išlaidos“ skaitiklį ir pranešimą varpelyje;
+  - el. laiškas gavėjui – 8 etape, kartu su kitais laiškais.
+
 ## Duomenų bazė
 
 Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supabase/migrations/`):
@@ -171,7 +186,7 @@ Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supa
 | `perrikiuoti_plana` | dienų plano tvarka (tempimas) |
 | `issaugoti_islaida` | nauja arba pakeista išlaida su dalimis (centais) |
 | `pazymeti_atsiskaityma`, `atsakyti_i_atsiskaityma` | „Pažymėti, kad grąžinau“; patvirtinti ar atmesti (tik gavėjas) |
-| `pasalinti_nari` | tik organizatorius; nario su skola – negalima |
+| `pasalinti_nari` | tik organizatorius; tik atsiskaičiusio nario (balansas 0, nėra laukiančių atsiskaitymų) |
 | `uzbaigti_kelione` | kelionė tampa tik peržiūrai |
 | `pazymeti_prisijungima` | atnaujina paskutinio prisijungimo laiką |
 
@@ -198,7 +213,7 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 3. Balsuoja aktyvūs nariai su aktyvia paskyra; užblokavus ar ištrynus paskyrą balsavimai perskaičiuojami. Pašalinto nario balsai nebeskaičiuojami.
 4. Bendra kvietimo nuoroda – `kvietimas` be el. pašto; „Siųsti“ sukuria atskirą kvietimą su el. paštu. Kvietimu galima naudotis kelis kartus, kol jis galioja.
 5. Jei naršyklė dar neturi įrašo apie perskaitytas žinutes, „matytomis“ laikomos žinutės iki paskutinės savo žinutės (arba prisijungimo prie kelionės).
-6. Nario, kurio balansas teigiamas (jam skolingi), pašalinti galima (kaip 11 makete) – jo balansas lieka suvestinėje su žyme „(pašalintas)“, kad balansų suma liktų 0.
+6. Pašalinti galima tik visiškai atsiskaičiusį narį: balansas 0,00 € ir nėra laukiančių atsiskaitymų, kuriuose jis mokėtojas ar gavėjas (komandos sprendimas 2026-12-04). Taip pašalintas narys nelieka su nepatvirtintais pinigais.
 7. Duomenų kopija paprašius (N13.2) – aprašyta privatumo politikoje, atskiros funkcijos nėra.
 8. Pašalintas narys, atidaręs galiojantį kvietimą, vėl tampa aktyviu dalyviu.
 9. Atsiskaitymo suma duomenų bazėje ribojama mažesniąja iš dviejų: skolininko likusia skola ir gavėjui likusia grąžinti suma (atėmus laukiančius atsiskaitymus). Tikslią ribą pagal siūlomą pervedimą (`lib/skolos.ts`) tikrina serverio veiksmas.
@@ -219,16 +234,19 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 24. Šalia tempimo yra mygtukai „Aukštyn“ / „Žemyn“: WCAG 2.2 SC 2.5.7 reikalauja, kad tempimą būtų galima pakeisti vienu paspaudimu.
 25. Laikas plane įvedamas tekstu formatu VV:MM (kaip datos – nepriklauso nuo naršyklės kalbos).
 26. Plane rodoma tiek dienų, kiek trunka kelionė. Kol datos neišrinktos – iki didžiausios dienos, nurodytos plane ar vietų pasiūlymuose (Romai – 3).
+27. Dvigubo pateikimo apsauga išlaidoms (N11.4). Ta pati suma ir aprašymas gali būti dvi tikros išlaidos (pvz., dvi kavos), todėl dublikato pagal reikšmes netikriname. Vietoj to forma naujai išlaidai vieną kartą sugeneruoja id, o `issaugoti_islaida` sukuria išlaidą su tuo id arba, jei ji jau yra, ją perrašo. Antras paspaudimas antros išlaidos nesukuria.
+28. Atsiskaitymo patvirtinimas ir atmetimas – su patvirtinimo langu, nes abu negrįžtami (06 būsenų diagrama).
+29. Jei du nariai turi vienodus balansus, pervedimų tvarką lemia narių sąrašo tvarka (prisijungimo data, tada id) – rezultatas visada tas pats.
+30. Išlaidos data įvedama tekstu formatu MMMM-MM-DD (kaip kelionės datos). Pagal nutylėjimą – šiandiena Lietuvos laiku.
+31. Jei išlaida pakeičiama ar ištrinama jau pažymėjus atsiskaitymą, laukiantis atsiskaitymas lieka. Gavėjas jį gali patvirtinti arba atmesti. Pervedimų sąraše tokia pora rodoma ir tada, kai siūlomo pervedimo nebėra.
+32. Formoje mokėtoju ir dalyviais galima pasirinkti tik aktyvius narius. Keičiant seną išlaidą, joje buvę jau pašalinti nariai lieka sąraše.
 
 ## Nukrypimai nuo D3
 
+- **Nario šalinimas (11 maketas, verslo taisyklė 8).** Makete Onos (+62,00 €) šalinimo mygtukas aktyvus – šalinti buvo draudžiama tik skolingo nario (balansas < 0). Komanda 2026-12-04 nusprendė griežčiau: šalinti galima tik nario, kurio balansas 0,00 € ir kuris neturi laukiančių atsiskaitymų. Todėl Onos mygtukas neaktyvus. D3 maketą ir aprašymą reikia pataisyti.
 - D3 atributas `naudotojas.slaptazodzio_maisa` fiziškai yra `auth.users.encrypted_password` („bcrypt“ maiša, kurią tvarko Supabase Auth) – atskiro stulpelio nėra.
 
 ## Žinomi apribojimai
 
-- Pašalintas narys kelionės nebemato, todėl negali patvirtinti jam grąžintų pinigų (tvirtina tik gavėjas).
-- Maketų skaičiai, priklausantys nuo duomenų, nuotraukose gali skirtis: varpelis Jonui rodys 4 (jis laukiamas balsuoti ir kelionėje „Savaitgalis prie jūros“), administravimo skaitikliai – tikras paskyrų skaičius.
-
-## Diegimas
-
-Aprašymas (Supabase debesis, Vercel, „Google“ OAuth, SMTP, priminimų užduotis) bus papildytas 10 etape.
+- Pašalinto nario balansas gali tapti ne 0 tik tada, kai po šalinimo pakeičiama ar ištrinama išlaida, kurioje jis dalyvavo. Toks balansas rodomas suvestinėje su žyme „(pašalintas)“, kad balansų suma liktų 0.
+- Maketų skaičiai, priklausantys nuo duomenų, nuotraukose gali skirtis: administravimo skaitikliai rodo tikrą paskyrų skaičių.

@@ -15,6 +15,8 @@ export type Narys = {
   vardas: string;
   role: "organizatorius" | "dalyvis";
   balansas: number;
+  /** Ar narys turi laukiančių atsiskaitymų (kaip mokėtojas ar gavėjas). */
+  laukiaAtsiskaitymu: boolean;
   jus: boolean;
 };
 
@@ -43,8 +45,9 @@ export function NariuKortele({ kelionesId, nariai, galiSalinti }: Savybes) {
       </h2>
       <ul>
         {nariai.map((n) => {
-          // Narys su neapmokėtomis skolomis (balansas < 0) – šalinti negalima (verslo taisyklė 8)
-          const skolingas = n.balansas < -0.004;
+          // Šalinti galima tik atsiskaičiusį narį: balansas 0,00 € ir nėra laukiančių
+          // atsiskaitymų (verslo taisyklė 8). Tą patį tikrina DB funkcija pasalinti_nari.
+          const neatsiskaites = Math.abs(n.balansas) > 0.004 || n.laukiaAtsiskaitymu;
           const kliutiesId = `nario-kliutis-${n.id}`;
           return (
             <li key={n.id} className="flex items-center gap-3 border-t border-neutral-300 py-3">
@@ -63,13 +66,13 @@ export function NariuKortele({ kelionesId, nariai, galiSalinti }: Savybes) {
                     <>
                       <PiktogramosMygtukas
                         etikete={t("nariai.pasalinti", { vardas: n.vardas })}
-                        disabled={skolingas}
-                        aria-describedby={skolingas ? kliutiesId : undefined}
+                        disabled={neatsiskaites}
+                        aria-describedby={neatsiskaites ? kliutiesId : undefined}
                         onClick={() => setSalinamas(n)}
                       >
                         <Trash2 aria-hidden="true" className="size-4" />
                       </PiktogramosMygtukas>
-                      {skolingas && (
+                      {neatsiskaites && (
                         <span id={kliutiesId} className="sr-only">
                           {t("nariai.negalimaPasalinti", { vardas: n.vardas })}
                         </span>

@@ -75,7 +75,7 @@ describe("Paieška ir klaidų tekstai", () => {
   test("TA4 Supabase klaidos rodomos lietuviškai, nežinoma – bendru tekstu", () => {
     expect(authKlaida("invalid_credentials")).toBe("Neteisingas el. paštas arba slaptažodis");
     expect(authKlaida("kazkas_naujo")).toBe("Nepavyko išsaugoti, bandykite dar kartą");
-    expect(dbKlaida({ hint: "narys_skolingas" })).toBe("Narys turi neapmokėtų skolų – pašalinti negalima.");
+    expect(dbKlaida({ hint: "narys_neatsiskaites" })).toBe("Narys dar neatsiskaitęs – pašalinti galima tik tada, kai jo balansas 0,00 €.");
     expect(dbKlaida({ hint: "toString" })).toBe("Nepavyko išsaugoti, bandykite dar kartą");
     expect(dbKlaida(null)).toBe("Nepavyko išsaugoti, bandykite dar kartą");
   });

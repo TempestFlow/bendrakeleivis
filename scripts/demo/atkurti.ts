@@ -331,11 +331,13 @@ async function sukurtiJura(admin: SupabaseClient): Promise<void> {
     { id: pid(2), kelione_id: k, autorius_id: ruta.id, tipas: "kryptis", reiksme: "Nida", sukurta: lt("2026-11-23 19:30") },
     { id: pid(3), kelione_id: k, autorius_id: mantas.id, tipas: "datos", reiksme: "2027-05-14/2027-05-16", sukurta: lt("2026-11-24 09:00") },
   ]);
-  // Jonas balsavo tik už datas – jam laukia vienas balsavimas (kryptis).
+  // Jonas jau balsavo ir už kryptį, ir už datas – jam čia nieko nelaukia, todėl
+  // varpelis rodo 3, kaip 11 ir 14 maketuose. Agnė dėl krypties dar nebalsavo,
+  // todėl kryptis tebėra renkama (Palanga 3, Nida 1, balsavo 4 iš 5).
   await iterpti(admin, "balsas", [
     { pasiulymas_id: pid(1), naudotojas_id: lina.id, reiksme: "uz" },
     { pasiulymas_id: pid(1), naudotojas_id: mantas.id, reiksme: "uz" },
-    { pasiulymas_id: pid(1), naudotojas_id: agne.id, reiksme: "uz" },
+    { pasiulymas_id: pid(1), naudotojas_id: jonas.id, reiksme: "uz" },
     { pasiulymas_id: pid(2), naudotojas_id: ruta.id, reiksme: "uz" },
     { pasiulymas_id: pid(3), naudotojas_id: mantas.id, reiksme: "uz" },
     { pasiulymas_id: pid(3), naudotojas_id: jonas.id, reiksme: "uz" },

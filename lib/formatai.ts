@@ -1,5 +1,5 @@
 // Sutarti formatai (N1.4): data 2027-06-10, laikas 14:30 (24 val.), suma 12,50 €.
-// Visi laikai rodomi Lietuvos laiku – serveris (Vercel) veikia UTC zonoje, todėl zoną nurodome aiškiai.
+// Visi laikai rodomi Lietuvos laiku – serveris gali veikti UTC zonoje, todėl zoną nurodome aiškiai.
 export const LAIKO_ZONA = "Europe/Vilnius";
 
 const euru = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR" });
