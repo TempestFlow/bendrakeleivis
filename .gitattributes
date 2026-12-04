@@ -1,0 +1,4 @@
+# Visi tekstiniai failai saugykloje – su LF eilučių pabaigomis (komanda dirba ir Windows, ir kitose sistemose).
+* text=auto eol=lf
+*.png binary
+*.ico binary
