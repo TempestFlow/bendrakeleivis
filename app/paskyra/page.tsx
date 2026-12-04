@@ -3,7 +3,8 @@ import { VirsutineJuosta } from "@/components/isdestymas/VirsutineJuosta";
 import { NaujoSlaptazodzioForma } from "@/components/paskyra/NaujoSlaptazodzioForma";
 import { data } from "@/lib/formatai";
 import { t } from "@/lib/i18n";
-import { juostosNaudotojas, organizuojamosKeliones, reikalautiPrisijungimo } from "@/lib/naudotojas";
+import { virsutinesJuostosDuomenys } from "@/lib/keliones";
+import { organizuojamosKeliones, reikalautiPrisijungimo } from "@/lib/naudotojas";
 import { keistiSlaptazodi } from "@/lib/veiksmai/paskyros";
 import { PaskyrosTrynimas } from "./PaskyrosTrynimas";
 import { VardoForma } from "./VardoForma";
@@ -15,11 +16,11 @@ const korteles = "rounded-lg border-2 border-neutral-900 bg-white p-5 md:p-7";
 // Paskyra (P2): vardas, slaptažodis, paskyros ištrynimas.
 export default async function Paskyra() {
   const naudotojas = await reikalautiPrisijungimo();
-  const organizuojamos = await organizuojamosKeliones(naudotojas.id);
+  const [organizuojamos, juosta] = await Promise.all([organizuojamosKeliones(naudotojas.id), virsutinesJuostosDuomenys(naudotojas)]);
 
   return (
     <>
-      <VirsutineJuosta naudotojas={juostosNaudotojas(naudotojas)} />
+      <VirsutineJuosta {...juosta} />
       <main id="turinys" className="mx-auto w-full max-w-2xl space-y-6 px-4 py-8">
         <h1 className="text-3xl font-bold">{t("paskyra.antraste")}</h1>
 

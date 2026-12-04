@@ -64,6 +64,11 @@ Visi išvardyti [`.env.example`](.env.example). Slapti raktai laikomi tik `.env.
 
 ```
 app/                    puslapiai (Next.js App Router)
+  prisijungti/, k/      prisijungimas, registracija, kvietimo nuoroda
+  keliones/             „Mano kelionės“ ir nauja kelionė
+  keliones/[id]/        kelionės išdėstymas (antraštė, skirtukai) ir apžvalga
+  paskyra/, admin/      paskyra ir paskyrų administravimas
+  auth/                 Supabase Auth grįžimo maršrutai
   kurimas/isdestymas/   bendrų komponentų peržiūra – tik kūrimo režimu
   privatumas/           privatumo politika
 components/
@@ -72,6 +77,10 @@ components/
 lib/
   supabase/             Supabase klientai: serverio, naršyklės ir administratoriaus
   veiksmai/             serverio veiksmai (Server Actions)
+  schemos/              formų patikra (zod)
+  keliones.ts           naudotojo kelionių duomenys puslapiams
+  demesys.ts            „Reikia jūsų dėmesio“, varpelis ir skirtukų skaitikliai
+  pastas.ts, laiskai.ts el. laiškų siuntimas (nodemailer) ir lietuviški laiškai
   formatai.ts           datos, laikas, sumos lietuviškai
   i18n.ts               t() – tekstai iš kalbos failo
 messages/lt.json        visi sąsajos tekstai (N10.3)
@@ -102,6 +111,13 @@ tests/unit, tests/api, tests/e2e
 - **„Google“ prisijungimas** įjungiamas `supabase/config.jsonc` (`auth.external.google.enabled = true`) ir aplinkos kintamaisiais `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` („Google Cloud“ OAuth kliento duomenys; grįžimo adresas `http://127.0.0.1:54321/auth/v1/callback`). Kol neįjungta, mygtukas parodo pranešimą „Prisijungimas su „Google“ šiuo metu neveikia“. Pirmą kartą prisijungus paskyrą su „Google“ vardu ir el. paštu sukuria DB trigeris (TA5 – rankinis).
 - **Paskyros ištrynimas (P2)** – `/paskyra`: būsena „istrinta“, vardas „Buvęs narys“, el. paštas pašalinamas, Auth paskyra ištrinama; išlaidos, balsai ir žinutės lieka.
 - **Administravimas** – `/admin/paskyros` (16 maketas): skaitikliai, paieška tik paspaudus „Ieškoti“ (tekstas ekranuojamas – `lib/paieska.ts`), filtrai, puslapiai po 20, blokavimas su patvirtinimu.
+
+## Kelionės
+
+- **„Mano kelionės“** (`/keliones`, 10 maketas) – planuojamos ir užbaigtos kelionės, prisijungimas įvedus kvietimo kodą (arba įklijavus visą nuorodą), „Nauja kelionė“ (`/keliones?nauja=1`).
+- **Apžvalga** (`/keliones/[id]`, 11 maketas): „Reikia jūsų dėmesio“, „Kas jau nuspręsta“, rezervacijos (P5), nariai su balansais ir šalinimu, kvietimai, kelionės užbaigimas. Antraštė ir skirtukai – bendrame `app/keliones/[id]/layout.tsx`.
+- **Pranešimai sistemoje** (varpelis, skirtukų skaitikliai, „Reikia jūsų dėmesio“) skaičiuojami iš esamų duomenų (`lib/demesys.ts`): laukiantys balsavimai, lygiosios (organizatoriui), laukiantys atsiskaitymų patvirtinimai. Naujų žinučių skaitiklis atsiras su pokalbiu (8 etapas).
+- **Kvietimo laiškas** siunčiamas per SMTP (`lib/pastas.ts`, `nodemailer`). Nepavykus bandoma iki 3 kartų, klaida rašoma į žurnalą, o kvietimas vis tiek sukuriamas – organizatorius mato įspėjimą su nuoroda, kurią gali nusiųsti pats (N7.4). Vietoje laiškai – Mailpit (http://localhost:54324).
 
 ## Duomenų bazė
 
@@ -157,6 +173,10 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 12. Paskyros ištrinti negalima, kol naudotojas organizuoja dar neužbaigtą kelionę (kitaip kelionė liktų be organizatoriaus) – mygtukas neaktyvus, šalia paaiškinimas.
 13. Prisijungimo bandymai skaičiuojami tik egzistuojančioms paskyroms; neegzistuojančiam el. paštui rodoma ta pati klaida „Neteisingas el. paštas arba slaptažodis“, o slaptažodžio atkūrimas visada atsako neutraliai – taip neatskleidžiama, ar paskyra yra.
 14. Užblokuotos paskyros atblokuoti negalima (07 būsenų diagrama), administratorius negali užblokuoti savęs.
+15. Dvigubo pateikimo apsauga kuriant kelionę (N11.4): tas pats organizatorius negali turėti dviejų planuojamų kelionių tuo pačiu pavadinimu.
+16. Kvietimas el. paštu: jei tam adresui jau yra galiojantis kvietimas, laiškas siunčiamas su juo (naujas įrašas nekuriamas); jau aktyvaus nario el. paštu kviesti neleidžiama.
+17. Kelionės datos formoje įvedamos tekstu formatu MMMM-MM-DD (kaip makete), o ne naršyklės kalendoriumi, kurio formatas priklauso nuo naršyklės kalbos.
+18. Bendra kvietimo nuoroda sukuriama kartu su kelione; jai nustojus galioti organizatorius apžvalgoje spaudžia „Sukurti naują nuorodą“.
 
 ## Nukrypimai nuo D3
 

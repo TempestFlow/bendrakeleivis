@@ -92,6 +92,35 @@ describe("Rolių teisės", () => {
     expect(data!.busena).toBe("aktyvi");
   });
 
+  test("TA44 Dalyvis mato rezervacijų nuorodas, bet negali jų pridėti ar pašalinti", async () => {
+    const egle = await kaip("egle");
+    const { data: nuorodos } = await egle.from("rezervacijos_nuoroda").select("id, pavadinimas").eq("kelione_id", KELIONES.roma);
+    expect(nuorodos).toHaveLength(2);
+
+    const pridejimas = await egle
+      .from("rezervacijos_nuoroda")
+      .insert({ kelione_id: KELIONES.roma, pavadinimas: "Mano", nuoroda: "https://pavyzdys.lt" });
+    expect(pridejimas.error?.code).toBe("42501");
+
+    // RLS netinkamam naudotojui eilučių „nerodo“ – ištrinama 0 eilučių
+    const salinimas = await egle.from("rezervacijos_nuoroda").delete().eq("id", nuorodos![0].id).select("id");
+    expect(salinimas.data).toEqual([]);
+    const { data: liko } = await admin.from("rezervacijos_nuoroda").select("id").eq("kelione_id", KELIONES.roma);
+    expect(liko).toHaveLength(2);
+  });
+
+  test("TA46 Dalyvis nemato kvietimų ir negali jų kurti ar užbaigti kelionės", async () => {
+    const tomas = await kaip("tomas");
+    const kvietimai = await tomas.from("kvietimas").select("kodas").eq("kelione_id", KELIONES.roma);
+    expect(kvietimai.data).toEqual([]);
+
+    const naujas = await tomas.from("kvietimas").insert({ kelione_id: KELIONES.roma, kodas: "AbCdEfGh12345678" });
+    expect(naujas.error?.code).toBe("42501");
+
+    const uzbaigimas = await tomas.rpc("uzbaigti_kelione", { p_kelione_id: KELIONES.roma });
+    expect(uzbaigimas.error?.code).toBe("42501");
+  });
+
   test("TA46 Administratorius negauna kelionių ir pokalbių duomenų", async () => {
     const adm = await kaip("admin");
     for (const lentele of ["kelione", "pokalbio_zinute", "islaida", "pasiulymas", "naryste", "atsiskaitymas"]) {
