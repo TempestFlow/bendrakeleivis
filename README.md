@@ -93,6 +93,16 @@ tests/unit, tests/api, tests/e2e
 - **Formatai** – `lib/formatai.ts`: `suma(12.5)` → „12,50 €“, `data(…)` → „2027-06-10“, laikas – Lietuvos laiku („14:30“).
 - Next.js **Cache Components** neįjungti: beveik visi puslapiai priklauso nuo naudotojo, todėl paprasčiau juos generuoti kiekvienai užklausai.
 
+## Paskyros ir prisijungimas
+
+- **Registracija ir prisijungimas** – `/prisijungti` (vienas langas, 09 maketas), serverio veiksmai `lib/veiksmai/paskyros.ts`. Sesija laikoma tik būtinuosiuose slapukuose; `proxy.ts` ją atnaujina ir neprisijungusį naudotoją iš `/keliones`, `/paskyra`, `/admin` nukreipia prisijungti (po prisijungimo grąžina atgal).
+- **Užraktas po 5 nesėkmingų bandymų (N12.5).** Bandymų skaičius ir užrakto pabaiga laikomi Supabase Auth paskyros `app_metadata` (`nesekmingi_bandymai`, `uzrakinta_iki`) – jas keičia tik serveris, todėl D3 modelio keisti nereikėjo. Logika – `lib/uzraktas.ts`. Trukmė – `LOGIN_LOCK_MINUTES` (E2E testuose 0,1 min.).
+- **Užblokuota paskyra** – `naudotojas.busena = 'uzblokuota'` ir Supabase Auth draudimas (`ban_duration`). Jei sesija dar galioja, kitas puslapio atidarymas naudotoją atjungia (`/auth/atsijungti`).
+- **Slaptažodžio atkūrimas (P1)** – Supabase Auth laiškas pagal lietuvišką šabloną `supabase/templates/atkurimas.html`; nuoroda veda į `/auth/patvirtinti` ir galioja 1 val. (`otp_expiry = 3600`). Vietoje laiškai – Mailpit (http://localhost:54324). **Debesyje** tą patį šabloną reikia įklijuoti Supabase skydelyje: *Authentication → Email Templates → Reset password*, temą – „Slaptažodžio atkūrimas – Bendrakeleivis“.
+- **„Google“ prisijungimas** įjungiamas `supabase/config.jsonc` (`auth.external.google.enabled = true`) ir aplinkos kintamaisiais `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` („Google Cloud“ OAuth kliento duomenys; grįžimo adresas `http://127.0.0.1:54321/auth/v1/callback`). Kol neįjungta, mygtukas parodo pranešimą „Prisijungimas su „Google“ šiuo metu neveikia“. Pirmą kartą prisijungus paskyrą su „Google“ vardu ir el. paštu sukuria DB trigeris (TA5 – rankinis).
+- **Paskyros ištrynimas (P2)** – `/paskyra`: būsena „istrinta“, vardas „Buvęs narys“, el. paštas pašalinamas, Auth paskyra ištrinama; išlaidos, balsai ir žinutės lieka.
+- **Administravimas** – `/admin/paskyros` (16 maketas): skaitikliai, paieška tik paspaudus „Ieškoti“ (tekstas ekranuojamas – `lib/paieska.ts`), filtrai, puslapiai po 20, blokavimas su patvirtinimu.
+
 ## Duomenų bazė
 
 Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supabase/migrations/`):
@@ -144,6 +154,9 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 9. Atsiskaitymo suma duomenų bazėje ribojama mažesniąja iš dviejų: skolininko likusia skola ir gavėjui likusia grąžinti suma (atėmus laukiančius atsiskaitymus). Tikslią ribą pagal siūlomą pervedimą (`lib/skolos.ts`) tikrina serverio veiksmas.
 10. „Ištrinta“ žinutė duomenų bazėje lieka (keičiama tik būsena, N6.4), sąsaja vietoje jos rodo „Žinutė ištrinta“.
 11. Demonstraciniai pokalbio ir naujausio pasiūlymo laikai – šiandien 10:40–10:52 (jei `npm run seed` leidžiamas iki 11 val. – vakar), kad jie nebūtų ateityje.
+12. Paskyros ištrinti negalima, kol naudotojas organizuoja dar neužbaigtą kelionę (kitaip kelionė liktų be organizatoriaus) – mygtukas neaktyvus, šalia paaiškinimas.
+13. Prisijungimo bandymai skaičiuojami tik egzistuojančioms paskyroms; neegzistuojančiam el. paštui rodoma ta pati klaida „Neteisingas el. paštas arba slaptažodis“, o slaptažodžio atkūrimas visada atsako neutraliai – taip neatskleidžiama, ar paskyra yra.
+14. Užblokuotos paskyros atblokuoti negalima (07 būsenų diagrama), administratorius negali užblokuoti savęs.
 
 ## Nukrypimai nuo D3
 

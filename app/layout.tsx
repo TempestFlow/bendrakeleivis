@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Inter } from "next/font/google";
+import { PranesimasIsAdreso } from "@/components/PranesimasIsAdreso";
 import { TrumpuPranesimuTiekejas } from "@/components/ui/TrumpiPranesimai";
 import { t } from "@/lib/i18n";
 import "./globals.css";
@@ -25,7 +26,13 @@ export default function SakniesIsdestymas({ children }: { children: ReactNode })
         >
           {t("programa.pereitiPrieTurinio")}
         </a>
-        <TrumpuPranesimuTiekejas>{children}</TrumpuPranesimuTiekejas>
+        <TrumpuPranesimuTiekejas>
+          {children}
+          {/* Trumpas pranešimas po nukreipimo (?pranesimas=…), pvz., „Paskyra ištrinta“ */}
+          <Suspense fallback={null}>
+            <PranesimasIsAdreso />
+          </Suspense>
+        </TrumpuPranesimuTiekejas>
       </body>
     </html>
   );
