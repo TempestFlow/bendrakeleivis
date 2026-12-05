@@ -30,10 +30,7 @@ export async function islaiduDuomenys(kelionesId: string): Promise<{ islaidos: I
     supabase
       .from("islaida")
       .select("id, mokejo_id, ivede_id, suma, aprasymas, data, islaidos_dalis(naudotojas_id, suma)")
-      .eq("kelione_id", kelionesId)
-      // Naujausios viršuje; tos pačios dienos – pagal aprašymą, kad tvarka nesikeistų
-      .order("data", { ascending: false })
-      .order("aprasymas"),
+      .eq("kelione_id", kelionesId),
     supabase
       .from("atsiskaitymas")
       .select("id, moketojas_id, gavejas_id, suma, busena, data")
@@ -44,15 +41,18 @@ export async function islaiduDuomenys(kelionesId: string): Promise<{ islaidos: I
   if (atsiskaitymai.error) throw new Error(`Nepavyko gauti atsiskaitymų: ${atsiskaitymai.error.message}`);
 
   return {
-    islaidos: ((islaidos.data ?? []) as unknown as IslaidaDb[]).map((x) => ({
-      id: x.id,
-      mokejoId: x.mokejo_id,
-      ivedeId: x.ivede_id,
-      centai: centais(x.suma),
-      aprasymas: x.aprasymas,
-      data: x.data,
-      dalys: x.islaidos_dalis.map((d) => ({ naudotojasId: d.naudotojas_id, centai: centais(d.suma) })),
-    })),
+    // Naujausios viršuje; tos pačios dienos – pagal aprašymą lietuvių abėcėle (N1.3), kad tvarka nesikeistų
+    islaidos: ((islaidos.data ?? []) as unknown as IslaidaDb[])
+      .sort((a, b) => b.data.localeCompare(a.data) || a.aprasymas.localeCompare(b.aprasymas, "lt"))
+      .map((x) => ({
+        id: x.id,
+        mokejoId: x.mokejo_id,
+        ivedeId: x.ivede_id,
+        centai: centais(x.suma),
+        aprasymas: x.aprasymas,
+        data: x.data,
+        dalys: x.islaidos_dalis.map((d) => ({ naudotojasId: d.naudotojas_id, centai: centais(d.suma) })),
+      })),
     atsiskaitymai: ((atsiskaitymai.data ?? []) as AtsiskaitymasDb[]).map((a) => ({
       id: a.id,
       moketojasId: a.moketojas_id,

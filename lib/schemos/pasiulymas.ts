@@ -1,6 +1,6 @@
 // Pasiūlymo formos patikra (R4.1): vieta ar veikla, kryptis arba datos.
 // Rezultatas – tiesiai DB eilutės laukai (reiksme, komentaras, diena, platuma, ilguma).
-import { z } from "zod";
+import { z } from "@/lib/schemos/zod";
 import { t } from "@/lib/i18n";
 import { arTeisingaData } from "@/lib/schemos/kelione";
 

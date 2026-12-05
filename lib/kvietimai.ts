@@ -30,3 +30,17 @@ export async function kvietimoInformacija(kodas: string): Promise<KvietimoInform
     galioja: eilute.galioja,
   };
 }
+
+/**
+ * Prisijungimas prie kelionės pagal kvietimą (DB funkcija prisijungti_pagal_kvietima).
+ * Grąžina adresą, į kurį nukreipti: kelionę arba „Mano kelionės“ su paaiškinimu.
+ * Pašalintas narys grįžti gali tik pagal naują asmeninį kvietimą (taisyklė 8, README).
+ */
+export async function prisijungtiPagalKvietima(kodas: string, pranestiSekme = true): Promise<string> {
+  const supabase = await sukurtiSupabase();
+  const { data: kelionesId, error } = await supabase.rpc("prisijungti_pagal_kvietima", { p_kodas: kodas });
+  if (error?.hint === "pasalintas") return "/keliones?pranesimas=pasalintasIsKeliones";
+  if (error?.hint === "administratorius") return "/admin/paskyros?pranesimas=administratoriusNeprisijungia";
+  if (error || !kelionesId) return "/keliones?pranesimas=kvietimasNebegalioja";
+  return pranestiSekme ? `/keliones/${kelionesId}?pranesimas=prisijungtaPrieKeliones` : `/keliones/${kelionesId}`;
+}

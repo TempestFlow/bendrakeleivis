@@ -16,6 +16,7 @@ import {
   PETRO_BLOKAVIMO_DATA,
   ROMOS_KVIETIMO_KODAS,
 } from "./duomenys";
+import { sukurtiKvietimoKoda } from "../../lib/kvietimoKodas";
 
 export function sukurtiAdminKlienta(): SupabaseClient {
   const adresas = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -82,13 +83,6 @@ async function iterpti(admin: SupabaseClient, lentele: string, eilutes: object |
   // defaultToNull: false – jei kai kurioje eilutėje lauko nėra, naudojama
   // stulpelio numatytoji reikšmė (pvz., busena = 'matoma'), o ne NULL.
   tikrinti(await admin.from(lentele).insert(eilutes, { defaultToNull: false }), `įrašyti į ${lentele}`);
-}
-
-/** Atsitiktinis 16 simbolių kodas antrai kelionei (Romos kodas – fiksuotas). */
-function atsitiktinisKodas(): string {
-  const raides = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-  const baitai = crypto.getRandomValues(new Uint32Array(16));
-  return Array.from(baitai, (b) => raides[b % raides.length]).join("");
 }
 
 // ---------------------------------------------------------------------
@@ -321,7 +315,7 @@ async function sukurtiJura(admin: SupabaseClient): Promise<void> {
   ]);
   await iterpti(admin, "kvietimas", {
     kelione_id: k,
-    kodas: atsitiktinisKodas(),
+    kodas: sukurtiKvietimoKoda(), // antrai kelionei – atsitiktinis (Romos kodas fiksuotas)
     galiojimo_data: new Date(Date.now() + 7 * 24 * 3600_000).toISOString(),
   });
 

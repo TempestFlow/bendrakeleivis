@@ -5,7 +5,7 @@
 // issaugoti_islaida, pazymeti_atsiskaityma, atsakyti_i_atsiskaityma ir RLS politikos (N12.3, N12.4).
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { z } from "@/lib/schemos/zod";
 import { t } from "@/lib/i18n";
 import { dbKlaida } from "@/lib/klaidos";
 import { kelionesSuvestine } from "@/lib/keliones";
@@ -123,11 +123,21 @@ export async function istrintiIslaida(kelionesId: string, islaidosId: string): P
  * Riba (taisyklė 16): suma ≤ siūlomas pervedimas minus to paties skolininko tam pačiam
  * gavėjui laukiantys atsiskaitymai. Pervedimai perskaičiuojami čia pat iš DB duomenų.
  */
-export async function pazymetiGrazinima(kelionesId: string, gavejasId: string, sumaTekstas: string): Promise<MygtukoRezultatas> {
+export async function pazymetiGrazinima(
+  kelionesId: string,
+  gavejasId: string,
+  sumaTekstas: string,
+  atsiskaitymoId: string,
+): Promise<MygtukoRezultatas> {
   const n = await naudotojas();
-  if (!idSchema.safeParse(gavejasId).success) return nepavyko();
+  if (!idSchema.safeParse(gavejasId).success || !idSchema.safeParse(atsiskaitymoId).success) return nepavyko();
   const suvestine = await planuojamaKelione(n.id, kelionesId);
   if (!suvestine) return { ok: false, klaida: t("dbKlaidos.kelione_nerasta") };
+
+  const supabase = await sukurtiSupabase();
+  // Dvigubas pateikimas (N11.4): šis atsiskaitymas jau įrašytas – antro nekuriame
+  const { data: jauYra } = await supabase.from("atsiskaitymas").select("id").eq("id", atsiskaitymoId).maybeSingle();
+  if (jauYra) return { ok: true, pranesimas: t("islaidos.pazymeta") };
 
   const centai = nuskaitytiSuma(sumaTekstas);
   if (centai === null || centai <= 0) return { ok: false, klaida: t("islaidos.forma.iveskiteSuma") };
@@ -139,17 +149,17 @@ export async function pazymetiGrazinima(kelionesId: string, gavejasId: string, s
   const liko = likoPazymeti(pervedimas, atsiskaitymai);
   if (centai > liko) return { ok: false, klaida: t("islaidos.per_didele", { suma: eurais(liko / 100) }) };
 
-  const supabase = await sukurtiSupabase();
-  const { data: atsiskaitymoId, error } = await supabase.rpc("pazymeti_atsiskaityma", {
+  const { error } = await supabase.rpc("pazymeti_atsiskaityma", {
     p_kelione_id: kelionesId,
     p_gavejas_id: gavejasId,
     p_suma: centai / 100,
+    p_id: atsiskaitymoId,
   });
   if (error) return { ok: false, klaida: dbKlaida(error) };
 
   // Gavėjui pranešama varpeliu, skirtuko „Išlaidos“ skaitikliu ir el. laišku (P3)
   atnaujinti(kelionesId);
-  const pavyko = await pranestiApieAtsiskaityma(atsiskaitymoId as string, "pazymetas");
+  const pavyko = await pranestiApieAtsiskaityma(atsiskaitymoId, "pazymetas");
   return { ok: true, pranesimas: t("islaidos.pazymeta"), ispejimas: laiskuIspejimas(pavyko) };
 }
 

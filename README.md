@@ -29,6 +29,8 @@ npm run seed                  # demonstracinės paskyros ir duomenys
 npm run dev                   # http://localhost:3000
 ```
 
+Atsiradus naujoms migracijoms (pvz., po `git pull`), duomenų bazę atnaujina `npx supabase migration up` (arba `npx supabase db reset` – iš naujo, tada vėl `npm run seed`).
+
 Vietinės Supabase adresai: API `http://127.0.0.1:54321`, valdymo pultas `http://127.0.0.1:54323`, pašto dėžutė Mailpit `http://localhost:54324`.
 
 ## Komandos
@@ -73,7 +75,6 @@ app/                    puslapiai (Next.js App Router)
   api/vietos/           vietų paieška per Nominatim (serverio maršrutas)
   paskyra/, admin/      paskyra ir paskyrų administravimas
   auth/                 Supabase Auth grįžimo maršrutai
-  kurimas/isdestymas/   bendrų komponentų peržiūra – tik kūrimo režimu
   privatumas/           privatumo politika
 components/
   isdestymas/           viršutinė juosta, kelionės antraštė, skirtukai, telefono apatinė juosta
@@ -91,6 +92,7 @@ lib/
   pastas.ts, laiskai.ts el. laiškų siuntimas (nodemailer) ir lietuviški laiškai
   formatai.ts           datos, laikas, sumos lietuviškai
   i18n.ts               t() – tekstai iš kalbos failo
+  nukreipimas.ts        saugus grįžimo adresas po prisijungimo (tik savo svetainės kelias)
 messages/lt.json        visi sąsajos tekstai (N10.3)
 scripts/
   seed.ts               `npm run seed`
@@ -174,7 +176,7 @@ tests/unit, tests/api, tests/e2e
 - **Langas** `/keliones/[id]/pokalbis` (15 maketas): kairėje – žinutės ir siuntimo laukas, dešinėje (tik kompiuteryje) – „Reikia jūsų dėmesio“, dvi artimiausios veiklos ir nariai.
 - Savo žinutės – dešinėje („Jūs · 10:47“) su šiukšliadėže, kitų – kairėje su inicialu ir vardu. Dienos žymė – „Šiandien“, „Vakar“ arba data.
 - Laukas – iki 1000 simbolių (`maxLength`), skaitiklis „0 / 1000“; tuščios žinutės išsiųsti negalima. Enter – siųsti, Shift + Enter – nauja eilutė.
-- Ištrynus žinutę eilutė lieka su būsena `istrinta`, visi mato „Žinutė ištrinta“, o jos tekstas į naršyklę nebesiunčiamas.
+- Ištrynus žinutę eilutė lieka su būsena `istrinta` (N6.4), visi mato „Žinutė ištrinta“. Puslapis ištrintos žinutės teksto nerodo, bet DB jis lieka (žr. „Žinomi apribojimai“).
 - Tekstas visada rodomas kaip tekstas – React jį ekranuoja (jokio `dangerouslySetInnerHTML`, TA48).
 - **Naujos žinutės.** Pranešimų lentelės modelyje nėra, todėl laikas, iki kurio žinutės perskaitytos, saugomas naršyklės `localStorage` (`bendrakeleivis.matyta.<kelionės id>`, `lib/zinutes.ts`). Iš jo skaičiuojami skirtuko „Pokalbis“ skaitiklis, eilutė „2 naujos žinutės“ kortelėje „Mano kelionės“ ir pokalbio linija „Naujos žinutės (N)“. Atidarius pokalbį visos žinutės pažymimos perskaitytomis.
 
@@ -183,7 +185,8 @@ tests/unit, tests/api, tests/e2e
 - `components/isdestymas/RealausLaikoAtnaujinimas.tsx` (kelionės išdėstyme) prenumeruoja Supabase Realtime šios kelionės lentelių pakeitimus: žinutes, pasiūlymus, balsus, planą, išlaidas, atsiskaitymus, narius, rezervacijas ir pačią kelionę.
 - Gavus įvykį iškviečiamas `router.refresh()` – serveris iš naujo paima duomenis, ir atsinaujina bet kuris atidarytas langas (skaitikliai, varpelis, balsai, išlaidos, žinutės). Formose įvesti duomenys išlieka. Keli įvykiai iš eilės sujungiami į vieną atnaujinimą (150 ms).
 - Realtime taiko RLS, todėl naudotojas gauna tik tų kelionių pakeitimus, kurias pats mato.
-- Nutrūkus interneto ryšiui viršuje rodomas įspėjimas; ryšiui atsiradus duomenys atnaujinami ir rodoma „Ryšys atkurtas“ (N11.6).
+- **Ištrynimai.** Kai lentelėje įjungta RLS, Supabase Realtime ištrynimo (DELETE) įvykyje perduoda tik pirminį raktą, todėl jo negalima filtruoti pagal `kelione_id`. Lentelėms, kuriose eilutės tikrai trinamos (`islaida`, `dienu_plano_irasas`, `rezervacijos_nuoroda`), prenumeruojami visi ištrynimai be filtro – įvykyje yra tik id, o atnaujinti duomenys vis tiek imami per RLS (TA51).
+- Nutrūkus interneto ryšiui viršuje rodomas įspėjimas; ryšiui atsiradus duomenys atnaujinami ir rodoma „Ryšys atkurtas“ (N11.6). Tai daro `components/isdestymas/RysioBusena.tsx` šakniniame išdėstyme, todėl veikia visuose languose.
 
 ## Pranešimai ir el. laiškai
 
@@ -240,9 +243,9 @@ Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supa
 
 | Funkcija | Ką daro |
 |---|---|
-| `sukurti_kelione` | sukuria kelionę, kūrėjas – organizatorius |
+| `sukurti_kelione` | sukuria kelionę, kūrėjas – organizatorius (administratoriui – ne) |
 | `kvietimo_informacija` | kvietimo juostos duomenys (ir neprisijungusiam) |
-| `prisijungti_pagal_kvietima` | naudotojas tampa dalyviu |
+| `prisijungti_pagal_kvietima` | naudotojas tampa dalyviu; pašalintas narys grįžta tik pagal naują asmeninį kvietimą |
 | `balsuoti` | įrašo balsą ir, jei balsavo visi, nustato rezultatą (vieta → dienų planas, kryptis/datos → kelionė) |
 | `pasirinkti_lygiuju_varianta` | organizatorius sprendžia lygiąsias |
 | `perrikiuoti_plana` | dienų plano tvarka (tempimas) |
@@ -252,6 +255,9 @@ Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supa
 | `uzbaigti_kelione` | kelionė tampa tik peržiūrai |
 | `pazymeti_prisijungima` | atnaujina paskutinio prisijungimo laiką |
 | `paleisti_priminimus`, `nustatyti_priminimus` | priminimų užduotis (`…_priminimai.sql`): kvietimas per `pg_net` ir adreso bei rakto įrašymas į Vault – tik serverio raktui |
+
+4. **`…_priminimai.sql`** – priminimų užduotis (žr. „Priminimų užduotis“).
+5. **`…_pataisymai.sql`** – pataisymai po 1–9 etapų patikros: administratorius negali būti kelionės nariu, pašalinto nario grįžimas tik pagal naują asmeninį kvietimą, unikalūs indeksai dvigubam pateikimui, krypties ilgis ≤ 100, žinutė ne vien iš tarpų, kelionės užraktas perskaičiuojant balsavimus, atsiskaitymo id iš formos, `PUBLIC` teisės vykdyti būsimas funkcijas atšaukimas. Ankstesnės migracijos nekeistos, kad jau sukurtos DB atsinaujintų per `npx supabase migration up`.
 
 Trigeriai: `sukurti_naudotoja` (atsiradus `auth.users` eilutei sukuriamas `naudotojas`), balsavimų perskaičiavimas pasikeitus nariams ar paskyros būsenai, krypties ir datų siūlymo draudimas po išrinkimo.
 
@@ -278,19 +284,19 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 5. Jei naršyklė dar neturi įrašo apie perskaitytas žinutes, „matytomis“ laikomos žinutės iki paskutinės savo žinutės (arba prisijungimo prie kelionės).
 6. Pašalinti galima tik visiškai atsiskaičiusį narį: balansas 0,00 € ir nėra laukiančių atsiskaitymų, kuriuose jis mokėtojas ar gavėjas (komandos sprendimas 2026-12-04). Taip pašalintas narys nelieka su nepatvirtintais pinigais.
 7. Duomenų kopija paprašius (N13.2) – aprašyta privatumo politikoje, atskiros funkcijos nėra.
-8. Pašalintas narys, atidaręs galiojantį kvietimą, vėl tampa aktyviu dalyviu.
+8. Pašalintas narys pats grįžti negali – nei pagal bendrą nuorodą, nei pagal senesnį kvietimą. Grįžta tik tada, kai organizatorius jį pakviečia iš naujo jo el. paštu (kvietimas sukurtas po to, kai jis buvo prisijungęs); kitaip rodoma „Jūs buvote pašalintas iš šios kelionės…“ (komandos sprendimas 2026-12-05).
 9. Atsiskaitymo suma duomenų bazėje ribojama mažesniąja iš dviejų: skolininko likusia skola ir gavėjui likusia grąžinti suma (atėmus laukiančius atsiskaitymus). Tikslią ribą pagal siūlomą pervedimą (`lib/skolos.ts`) tikrina serverio veiksmas.
 10. „Ištrinta“ žinutė duomenų bazėje lieka (keičiama tik būsena, N6.4), sąsaja vietoje jos rodo „Žinutė ištrinta“.
 11. Demonstraciniai pokalbio ir naujausio pasiūlymo laikai – šiandien 10:40–10:52 (jei `npm run seed` leidžiamas iki 11 val. – vakar), kad jie nebūtų ateityje.
 12. Paskyros ištrinti negalima, kol naudotojas organizuoja dar neužbaigtą kelionę (kitaip kelionė liktų be organizatoriaus) – mygtukas neaktyvus, šalia paaiškinimas.
 13. Prisijungimo bandymai skaičiuojami tik egzistuojančioms paskyroms; neegzistuojančiam el. paštui rodoma ta pati klaida „Neteisingas el. paštas arba slaptažodis“, o slaptažodžio atkūrimas visada atsako neutraliai – taip neatskleidžiama, ar paskyra yra.
 14. Užblokuotos paskyros atblokuoti negalima (07 būsenų diagrama), administratorius negali užblokuoti savęs.
-15. Dvigubo pateikimo apsauga kuriant kelionę (N11.4): tas pats organizatorius negali turėti dviejų planuojamų kelionių tuo pačiu pavadinimu.
-16. Kvietimas el. paštu: jei tam adresui jau yra galiojantis kvietimas, laiškas siunčiamas su juo (naujas įrašas nekuriamas); jau aktyvaus nario el. paštu kviesti neleidžiama.
+15. Dvigubo pateikimo apsauga kuriant kelionę (N11.4): tas pats organizatorius negali turėti dviejų planuojamų kelionių tuo pačiu pavadinimu (didžiosios ir mažosios raidės nesvarbios). Tai užtikrina DB unikalus indeksas, todėl ir dvi vienu metu atėjusios užklausos sukuria vieną kelionę.
+16. Kvietimas el. paštu: jei tam adresui jau yra galiojantis kvietimas, laiškas siunčiamas su juo (naujas įrašas nekuriamas); jau aktyvaus nario el. paštu kviesti neleidžiama. Pašalintam šios kelionės nariui visada kuriamas naujas kvietimas (tik pagal jį jis gali grįžti, žr. 8).
 17. Kelionės datos formoje įvedamos tekstu formatu MMMM-MM-DD (kaip makete), o ne naršyklės kalendoriumi, kurio formatas priklauso nuo naršyklės kalbos.
 18. Bendra kvietimo nuoroda sukuriama kartu su kelione; jai nustojus galioti organizatorius apžvalgoje spaudžia „Sukurti naują nuorodą“.
 19. Žemėlapiui naudojamas grynas `leaflet` (BSD-2 licencija) su savo nedideliu React komponentu, o ne `react-leaflet`: šios bibliotekos licencija (Hippocratic-2.1) nėra leidžianti, todėl prieštarautų N13.5.
-20. Dvigubo pateikimo apsauga pasiūlymams (N11.4): to paties tipo balsuojamo pasiūlymo su ta pačia reikšme (vietai – ir ta pačia diena) antrą kartą pateikti negalima.
+20. Dvigubo pateikimo apsauga pasiūlymams (N11.4): to paties tipo balsuojamo pasiūlymo su ta pačia reikšme (didžiosios raidės ir tarpai kraštuose nesvarbūs; vietai – ir ta pačia diena) antrą kartą pateikti negalima. Tą patį daro DB unikalus indeksas, taip pat ir rezervacijos nuorodai (ta pati nuoroda toje pačioje kelionėje).
 21. Kol kelionės datos neišrinktos, vietos pasiūlymui galima pasirinkti 1–14 dieną; išrinkus – tiek dienų, kiek trunka kelionė.
 22. Krypties ar datų variantą jo autorius gali ištrinti, kol vyksta apklausa; už jį balsavę nariai tada gali balsuoti iš naujo už kitą variantą.
 23. Dienų plane tempiama tik dienos viduje. Kitą dieną organizatorius nustato redagavimo formoje – įrašas atsiduria naujos dienos gale.
@@ -312,6 +318,13 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 39. Balsuojama be patvirtinimo lango, nors balso pakeisti negalima: 12 ir 17 maketuose „Už“, „Prieš“ ir „Balsuoti“ veikia iš karto, o mygtukų užrašai aiškiai pasako pasirinkimą. Patvirtinimo langas yra visur, kur kas nors ištrinama, šalinama, blokuojama, užbaigiama ar patvirtinama.
 40. Atidarius naujos išlaidos ar kelionės formą fokusas iškart pereina į pirmą lauką (forma rodoma tik ją atidarius). Pasiūlymų formoje to nėra – kompiuteryje ji matoma visada.
 41. Žemėlapio mastelio mygtukai – lietuviški („Priartinti“, „Nutolinti“) ir 44 × 44 px; „Leaflet“ numatytieji buvo angliški ir 30 × 30 px.
+42. Administratorius nėra ir negali būti kelionės narys: jis negali sukurti kelionės ir prisijungti pagal kvietimą (atidarius kvietimo nuorodą – grąžinamas į administravimą su paaiškinimu). DB funkcijos `yra_narys`, `yra_organizatorius` ir `balsuotojai` papildomai tikrina `sistemos_role = 'naudotojas'`, todėl net atsiradus narystei kelionės duomenų jis nematytų ir nebūtų skaičiuojamas balsuotoju.
+43. Dvigubo pateikimo apsauga atsiskaitymui (N11.4): kaip išlaidai – forma vieną kartą sugeneruoja id, o `pazymeti_atsiskaityma` antrą kartą su tuo pačiu id naujo įrašo nekuria ir grąžina tą patį.
+44. Krypties pasiūlymas – iki 100 simbolių (tiek telpa `kelione.kryptis`), kad laimėjęs variantas visada tilptų į kelionę.
+45. Grįžimo adresas po prisijungimo (`?grizti=`, `?next=`) priimamas tik kaip savo svetainės kelias (`lib/nukreipimas.ts`) – `//kitas.lt`, `/\kitas.lt` ir pilni adresai atmetami (apsauga nuo atviro nukreipimo).
+46. Slaptažodžio keitimas paskyros lange tikrina dabartinį slaptažodį su tuo pačiu 5 bandymų užraktu kaip prisijungimas (N12.5).
+47. Formų taisyklių pranešimai, kuriems neparašėme savo teksto, rodomi lietuviškai (`z.config(z.locales.lt())`, `lib/schemos/zod.ts`). Netikėta klaida net ir pačiame išdėstyme rodoma lietuviškai (`app/global-error.tsx`).
+48. Sąrašai, rikiuojami pagal pavadinimą (rezervacijos, išlaidos tą pačią dieną, organizuojamos kelionės), rikiuojami `localeCompare(…, "lt")`, ne DB tvarka.
 
 ## Nukrypimai nuo D3
 
@@ -322,3 +335,6 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 
 - Pašalinto nario balansas gali tapti ne 0 tik tada, kai po šalinimo pakeičiama ar ištrinama išlaida, kurioje jis dalyvavo. Toks balansas rodomas suvestinėje su žyme „(pašalintas)“, kad balansų suma liktų 0.
 - Maketų skaičiai, priklausantys nuo duomenų, nuotraukose gali skirtis: administravimo skaitikliai rodo tikrą paskyrų skaičių.
+- **Atsiskaitymo riba DB.** `pazymeti_atsiskaityma` sumą riboja mažesniąja iš skolininko likusios skolos ir gavėjui likusios grąžinti sumos. Tikslią ribą – siūlomą pervedimą (godusis algoritmas, `lib/skolos.ts`) – tikrina serverio veiksmas. Kartoti tą algoritmą SQL kalboje būtų per sudėtinga.
+- **Ištrintos žinutės tekstas.** D3 modelyje žinutė netrinama (keičiama tik `busena`, N6.4), todėl tekstas DB lieka ir kelionės narys jį galėtų perskaityti tiesiogiai per API (ne per sąsają).
+- **Nominatim riba ir podėlis** (1 užklausa/s, 100 atsakymų) saugomi serverio proceso atmintyje. Kompiuteryje veikia vienas procesas, todėl to pakanka; keliems procesams reikėtų bendros saugyklos.

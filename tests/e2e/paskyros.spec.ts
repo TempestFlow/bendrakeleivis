@@ -208,6 +208,12 @@ test.describe("Slaptažodžio atkūrimas ir paskyra", () => {
     // Prisijungti nebegalima
     await ivestiPrisijungima(page, paskyra.elPastas, paskyra.slaptazodis);
     await expect(prisijungimoForma(page).getByText("Neteisingas el. paštas arba slaptažodis")).toBeVisible();
+
+    // Kiti nariai jo įrašus mato su vardu „Buvęs narys“
+    await prisijungti(page, "jonas");
+    await page.goto(`/keliones/${KELIONES.roma}/islaidos`);
+    const kava = page.getByRole("region", { name: "Išlaidos", exact: true }).getByRole("listitem").filter({ hasText: "Kava" });
+    await expect(kava).toContainText("Mokėjo Buvęs narys");
   });
 
   test("TA41 Organizatorius negali ištrinti paskyros, kol kelionė neužbaigta", async ({ page }) => {

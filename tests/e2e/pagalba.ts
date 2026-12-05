@@ -87,14 +87,21 @@ const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 
 type Laiskas = { Subject: string; HTML: string; Text: string };
 
-/** Laukia paskutinio laiško nurodytam gavėjui (iki 30 s). Nutrūkęs ryšys – tiesiog bandoma dar kartą. */
-export async function laiskas(elPastas: string): Promise<Laiskas> {
+/**
+ * Laukia paskutinio laiško nurodytam gavėjui (iki 30 s). Nutrūkęs ryšys – tiesiog bandoma dar kartą.
+ * `po` – imami tik laiškai, gauti po šio laiko (Mailpit nevalomas, todėl demonstracinėms
+ * paskyroms ten gali būti ankstesnių testų laiškų).
+ */
+export async function laiskas(elPastas: string, po?: Date): Promise<Laiskas> {
+  // 1 s atsarga – Mailpit (Docker) ir kompiuterio laikrodžiai gali šiek tiek skirtis
+  const nuo = po ? po.getTime() - 1_000 : 0;
   for (let i = 0; i < 60; i++) {
     try {
       const paieska = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${elPastas}"`)}`);
-      const { messages } = (await paieska.json()) as { messages: { ID: string }[] };
-      if (messages?.length) {
-        const atsakymas = await fetch(`${MAILPIT}/api/v1/message/${messages[0].ID}`);
+      const { messages } = (await paieska.json()) as { messages: { ID: string; Created: string }[] };
+      const naujas = messages?.find((m) => Date.parse(m.Created) >= nuo);
+      if (naujas) {
+        const atsakymas = await fetch(`${MAILPIT}/api/v1/message/${naujas.ID}`);
         return (await atsakymas.json()) as Laiskas;
       }
     } catch {

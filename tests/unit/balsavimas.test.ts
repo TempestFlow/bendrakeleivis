@@ -124,12 +124,12 @@ describe("Vietų sąrašas ir priminimas", () => {
     const suIstrintu = [...demo, pas("vieta", "Ištrinta", "istrintas", [])];
     expect(vietuFiltruSkaiciai(suIstrintu, J, visi).visi).toBe(7);
   });
-  test("Priminimas nebalsavusiems – po 48 val.", () => {
+  test("TA43 Priminimas nebalsavusiems – po 48 val.", () => {
     expect(priminimoLaikas("2026-12-04T08:40:00Z").toISOString()).toBe("2026-12-06T08:40:00.000Z");
     expect(priminimasDarBus("2026-12-04T08:40:00Z", Date.parse("2026-12-05T00:00:00Z"))).toBe(true);
     expect(priminimasDarBus("2026-12-04T08:40:00Z", Date.parse("2026-12-07T00:00:00Z"))).toBe(false);
   });
-  test("Dienų pasirinkimas: kelionės trukmė arba 14, kol datos neišrinktos", () => {
+  test("TA17 Dienų pasirinkimas: kelionės trukmė arba 14, kol datos neišrinktos", () => {
     expect(kelionesDienos({ pradziosData: "2027-06-10", pabaigosData: "2027-06-17" })).toBe(8);
     expect(kelionesDienos({ pradziosData: null, pabaigosData: null })).toBe(14);
   });

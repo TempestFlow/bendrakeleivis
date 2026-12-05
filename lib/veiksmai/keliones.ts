@@ -4,7 +4,7 @@
 // duomenis ir teises; galutinai teises dar kartą patikrina RLS ir DB funkcijos (N12.3, N12.4).
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { z } from "@/lib/schemos/zod";
 import { svetainesAdresas } from "@/lib/aplinka";
 import { t } from "@/lib/i18n";
 import { dbKlaida } from "@/lib/klaidos";
@@ -40,6 +40,21 @@ async function naudotojas() {
   return n;
 }
 
+/**
+ * Planuojama kelionė, kurios organizatorius yra naudotojas (kitaip – null). Antras teisių lygis
+ * (serverio veiksmas): organizatoriaus veiksmus dar kartą tikrina RLS ir DB funkcijos.
+ */
+async function organizatoriausKelione(naudotojasId: string, kelionesId: string) {
+  if (!idSchema.safeParse(kelionesId).success) return null;
+  const suvestine = await kelionesSuvestine(naudotojasId, kelionesId);
+  return suvestine && suvestine.manoRole === "organizatorius" && suvestine.kelione.busena === "planuojama" ? suvestine : null;
+}
+
+const neOrganizatorius = (): VeiksmoRezultatas => ({ ok: false, klaida: t("dbKlaidos.ne_organizatorius") });
+
+/** Unikalumo pažeidimas (23505) – toks įrašas jau yra (dvi vienu metu atėjusios užklausos, N11.4). */
+const arDublikatas = (klaida: { code?: string } | null) => klaida?.code === "23505";
+
 /** Po pakeitimo atnaujinami kelionės langai (su antrašte ir skaitikliais) ir „Mano kelionės“. */
 function atnaujinti(kelionesId: string) {
   revalidatePath(`/keliones/${kelionesId}`, "layout");
@@ -52,6 +67,8 @@ function atnaujinti(kelionesId: string) {
 
 export async function sukurtiKelione(_ankstesne: FormosBusena, formData: FormData): Promise<FormosBusena> {
   const n = await naudotojas();
+  // Administratorius kelionėse nedalyvauja (tai tikrina ir DB funkcija)
+  if (n.sistemosRole === "administratorius") return { bendraKlaida: t("dbKlaidos.administratorius") };
   const tikrinimas = naujosKelionesSchema.safeParse({
     pavadinimas: tekstas(formData, "pavadinimas"),
     kryptis: tekstas(formData, "kryptis"),
@@ -81,6 +98,7 @@ export async function sukurtiKelione(_ankstesne: FormosBusena, formData: FormDat
   });
   if (error || !kelionesId) {
     if (error?.hint === "datos_atvirkscios") return { klaidos: { pabaiga: t("naujaKelione.pabaigaAnkstesne") } };
+    if (arDublikatas(error)) return { klaidos: { pavadinimas: t("naujaKelione.jauYra") } };
     return { bendraKlaida: dbKlaida(error) };
   }
 
@@ -94,12 +112,14 @@ export async function sukurtiKelione(_ankstesne: FormosBusena, formData: FormDat
 }
 
 export async function prisijungtiKodu(_ankstesne: FormosBusena, formData: FormData): Promise<FormosBusena> {
-  await naudotojas();
+  const n = await naudotojas();
+  if (n.sistemosRole === "administratorius") return { bendraKlaida: t("dbKlaidos.administratorius") };
   const kodas = kodasIsTeksto(tekstas(formData, "kodas"));
   if (!kodas) return { klaidos: { kodas: t("keliones.kodasNeteisingas") } };
 
   const supabase = await sukurtiSupabase();
   const { data: kelionesId, error } = await supabase.rpc("prisijungti_pagal_kvietima", { p_kodas: kodas });
+  if (error?.hint === "pasalintas") return { klaidos: { kodas: t("dbKlaidos.pasalintas") } };
   if (error || !kelionesId) return { klaidos: { kodas: t("keliones.kodasNegalioja") } };
 
   atnaujinti(kelionesId);
@@ -112,10 +132,10 @@ export async function prisijungtiKodu(_ankstesne: FormosBusena, formData: FormDa
 
 /** Nauja bendra kvietimo nuoroda (kai ankstesnė nebegalioja). */
 export async function sukurtiKvietimoNuoroda(kelionesId: string): Promise<VeiksmoRezultatas> {
-  await naudotojas();
-  if (!idSchema.safeParse(kelionesId).success) return nepavyko();
+  const n = await naudotojas();
+  if (!(await organizatoriausKelione(n.id, kelionesId))) return neOrganizatorius();
   const supabase = await sukurtiSupabase();
-  // RLS leidžia tik organizatoriui, trigeris – tik planuojamoje kelionėje
+  // RLS dar kartą leidžia tik organizatoriui, trigeris – tik planuojamoje kelionėje
   const { error } = await supabase.from("kvietimas").insert({ kelione_id: kelionesId, kodas: sukurtiKvietimoKoda() });
   if (error) return { ok: false, klaida: dbKlaida(error) };
   atnaujinti(kelionesId);
@@ -130,26 +150,25 @@ export async function siustiKvietima(_ankstesne: KvietimoBusena, formData: FormD
   if (!tikrinimas.success) return { klaidos: laukuKlaidos(tikrinimas.error) };
   const { elPastas } = tikrinimas.data;
 
-  const suvestine = idSchema.safeParse(kelionesId).success ? await kelionesSuvestine(n.id, kelionesId) : null;
-  if (!suvestine || suvestine.manoRole !== "organizatorius" || suvestine.kelione.busena !== "planuojama") {
-    return { bendraKlaida: t("dbKlaidos.ne_organizatorius") };
-  }
+  const suvestine = await organizatoriausKelione(n.id, kelionesId);
+  if (!suvestine) return { bendraKlaida: t("dbKlaidos.ne_organizatorius") };
 
   const supabase = await sukurtiSupabase();
 
-  // Jau aktyvus narys – kviesti nereikia
+  // Jau aktyvus narys – kviesti nereikia; pašalintam nariui reikia naujo kvietimo
   const { data: nariai } = await supabase
     .from("naryste")
-    .select("naudotojas(el_pastas)")
-    .eq("kelione_id", kelionesId)
-    .eq("busena", "aktyvi");
-  const jauNarys = ((nariai ?? []) as unknown as { naudotojas: { el_pastas: string | null } | null }[]).some(
-    (eil) => eil.naudotojas?.el_pastas === elPastas,
-  );
-  if (jauNarys) return { klaidos: { elPastas: t("pakviesti.jauNarys") } };
+    .select("busena, naudotojas(el_pastas)")
+    .eq("kelione_id", kelionesId);
+  const narystes = (nariai ?? []) as unknown as { busena: string; naudotojas: { el_pastas: string | null } | null }[];
+  const sioAdreso = narystes.find((eil) => eil.naudotojas?.el_pastas === elPastas);
+  if (sioAdreso?.busena === "aktyvi") return { klaidos: { elPastas: t("pakviesti.jauNarys") } };
+  const pasalintas = sioAdreso?.busena === "pasalintas";
 
-  // Tam pačiam adresui dar galiojantis kvietimas naudojamas iš naujo – antro įrašo nekuriame (N11.4)
-  const { data: esamas } = await supabase
+  // Tam pačiam adresui dar galiojantis kvietimas naudojamas iš naujo – antro įrašo nekuriame (N11.4).
+  // Pašalintam nariui – visada naujas: grįžti jis gali tik pagal kvietimą, sukurtą po jo
+  // prisijungimo (taisyklė 8, DB funkcija prisijungti_pagal_kvietima).
+  const { data: esamas } = pasalintas ? { data: null } : await supabase
     .from("kvietimas")
     .select("kodas, galiojimo_data")
     .eq("kelione_id", kelionesId)
@@ -184,9 +203,9 @@ export async function siustiKvietima(_ankstesne: KvietimoBusena, formData: FormD
 // ---------------------------------------------------------------------
 
 export async function pridetiRezervacija(_ankstesne: FormosBusena, formData: FormData): Promise<FormosBusena> {
-  await naudotojas();
+  const n = await naudotojas();
   const kelionesId = tekstas(formData, "kelionesId");
-  if (!idSchema.safeParse(kelionesId).success) return { bendraKlaida: t("bendra.nepavykoIssaugoti") };
+  if (!(await organizatoriausKelione(n.id, kelionesId))) return { bendraKlaida: t("dbKlaidos.ne_organizatorius") };
   const tikrinimas = rezervacijosSchema.safeParse({
     pavadinimas: tekstas(formData, "pavadinimas"),
     nuoroda: tekstas(formData, "nuoroda"),
@@ -205,6 +224,7 @@ export async function pridetiRezervacija(_ankstesne: FormosBusena, formData: For
 
   // RLS: pridėti gali tik organizatorius (dalyvio užklausa atmetama)
   const { error } = await supabase.from("rezervacijos_nuoroda").insert({ kelione_id: kelionesId, pavadinimas, nuoroda });
+  if (arDublikatas(error)) return { klaidos: { nuoroda: t("rezervacijos.jauYra") } };
   if (error) {
     return { bendraKlaida: error.code === "42501" ? t("dbKlaidos.ne_organizatorius") : dbKlaida(error) };
   }
@@ -213,8 +233,9 @@ export async function pridetiRezervacija(_ankstesne: FormosBusena, formData: For
 }
 
 export async function pasalintiRezervacija(kelionesId: string, rezervacijosId: string): Promise<VeiksmoRezultatas> {
-  await naudotojas();
-  if (!idSchema.safeParse(kelionesId).success || !idSchema.safeParse(rezervacijosId).success) return nepavyko();
+  const n = await naudotojas();
+  if (!idSchema.safeParse(rezervacijosId).success) return nepavyko();
+  if (!(await organizatoriausKelione(n.id, kelionesId))) return neOrganizatorius();
   const supabase = await sukurtiSupabase();
   const { data, error } = await supabase
     .from("rezervacijos_nuoroda")
@@ -234,8 +255,9 @@ export async function pasalintiRezervacija(kelionesId: string, rezervacijosId: s
 // ---------------------------------------------------------------------
 
 export async function pasalintiNari(kelionesId: string, naudotojasId: string): Promise<VeiksmoRezultatas> {
-  await naudotojas();
-  if (!idSchema.safeParse(kelionesId).success || !idSchema.safeParse(naudotojasId).success) return nepavyko();
+  const n = await naudotojas();
+  if (!idSchema.safeParse(naudotojasId).success) return nepavyko();
+  if (!(await organizatoriausKelione(n.id, kelionesId))) return neOrganizatorius();
   // Pašalinus nebalsavusį narį balsavimas gali baigtis (taisyklė 12) – tada pranešama el. paštu
   const balsuojami = await balsuojamiPasiulymai([kelionesId]);
   const supabase = await sukurtiSupabase();
@@ -247,8 +269,8 @@ export async function pasalintiNari(kelionesId: string, naudotojasId: string): P
 }
 
 export async function uzbaigtiKelione(kelionesId: string): Promise<VeiksmoRezultatas> {
-  await naudotojas();
-  if (!idSchema.safeParse(kelionesId).success) return nepavyko();
+  const n = await naudotojas();
+  if (!(await organizatoriausKelione(n.id, kelionesId))) return neOrganizatorius();
   const supabase = await sukurtiSupabase();
   const { error } = await supabase.rpc("uzbaigti_kelione", { p_kelione_id: kelionesId });
   if (error) return { ok: false, klaida: dbKlaida(error) };

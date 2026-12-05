@@ -1,7 +1,7 @@
 // Paskyros formų patikra (zod). Ta pati schema naudojama serverio veiksmuose –
 // serveris tikrina visus duomenis, net jei naršyklė jau patikrino (N12.6).
 // Klaidų tekstai – iš kalbos failo, kad prie lauko būtų pasakyta, ką pataisyti (N4.1).
-import { z } from "zod";
+import { z } from "@/lib/schemos/zod";
 import { t } from "@/lib/i18n";
 
 const elPastas = z

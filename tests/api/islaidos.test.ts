@@ -1,10 +1,11 @@
 // Išlaidos, balansai ir atsiskaitymai duomenų bazėje (TS19–TS23).
-import { beforeAll, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { centais, nariuTvarka, type Islaida } from "@/lib/islaidos";
 import { balansaiCentais, type Atsiskaitymas } from "@/lib/skolos";
 import { admin, atkurti, balansai, kaip, KELIONES, naujaKelione, PASKYROS } from "./pagalba";
 
-beforeAll(atkurti);
+// Prieš kiekvieną testą – demonstraciniai duomenys iš naujo, kad testai nepriklausytų nuo tvarkos
+beforeEach(atkurti);
 
 const { jonas, ona, tomas, egle } = PASKYROS;
 
@@ -96,14 +97,14 @@ describe("Atsiskaitymai", () => {
   });
 
   test("TA36 Svetimo atsiskaitymo patvirtinti negalima; atmestas skolos nekeičia", async () => {
-    const { data: laukiantis } = await admin
-      .from("atsiskaitymas")
-      .select("id")
-      .eq("kelione_id", KELIONES.roma)
-      .eq("moketojas_id", egle.id)
-      .eq("gavejas_id", ona.id)
-      .eq("busena", "laukia")
-      .single();
+    // Eglė pažymi, kad grąžino Onai 10,00 € (laukia Onos patvirtinimo)
+    const { data: id, error: pazymejimas } = await (await kaip("egle")).rpc("pazymeti_atsiskaityma", {
+      p_kelione_id: KELIONES.roma,
+      p_gavejas_id: ona.id,
+      p_suma: 10,
+    });
+    expect(pazymejimas).toBeNull();
+    const laukiantis = { id: id as string };
 
     const jono = await (await kaip("jonas")).rpc("atsakyti_i_atsiskaityma", {
       p_atsiskaitymas_id: laukiantis!.id,

@@ -4,15 +4,15 @@
 // sesija ir naudotojas nukreipiamas nustatyti naujo slaptažodžio.
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { saugusKelias } from "@/lib/nukreipimas";
 import { sukurtiSupabase } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   const parametrai = request.nextUrl.searchParams;
   const tokenHash = parametrai.get("token_hash");
   const tipas = parametrai.get("type") as EmailOtpType | null;
-  const toliau = parametrai.get("next") ?? "/keliones";
   // Tik savo svetainės kelias (apsauga nuo nukreipimo į kitą svetainę)
-  const saugusToliau = toliau.startsWith("/") && !toliau.startsWith("//") ? toliau : "/keliones";
+  const saugusToliau = saugusKelias(parametrai.get("next")) ?? "/keliones";
 
   if (tokenHash && tipas) {
     const supabase = await sukurtiSupabase();

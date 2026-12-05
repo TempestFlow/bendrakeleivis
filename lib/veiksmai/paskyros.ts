@@ -10,7 +10,9 @@ import { redirect } from "next/navigation";
 import { supabaseAdresas, supabaseViesasRaktas, svetainesAdresas } from "@/lib/aplinka";
 import { t } from "@/lib/i18n";
 import { authKlaida } from "@/lib/klaidos";
+import { prisijungtiPagalKvietima } from "@/lib/kvietimai";
 import { gautiPrisijungusi, organizuojamosKeliones } from "@/lib/naudotojas";
+import { saugusKelias } from "@/lib/nukreipimas";
 import {
   atkurimoSchema,
   laukuKlaidos,
@@ -39,28 +41,23 @@ function tekstas(formData: FormData, laukas: string): string {
   return typeof reiksme === "string" ? reiksme : "";
 }
 
-/** Leidžiame grįžti tik į savo svetainės puslapį (ne „//kitas.lt“ – apsauga nuo nukreipimo kitur). */
-function saugusGrizimas(grizti: string): string | null {
-  return grizti.startsWith("/") && !grizti.startsWith("//") && !grizti.startsWith("/\\") ? grizti : null;
-}
-
 /**
  * Po sėkmingo prisijungimo ar registracijos: įrašomas prisijungimo laikas, prisijungiama
  * prie kelionės pagal kvietimą (jei jis buvo) ir atidaromas tinkamas langas.
+ * Administratorius kelionėse nedalyvauja, todėl jo kvietimas neprijungia (tai tikrina ir DB).
  * redirect() meta specialią išimtį, todėl šios funkcijos negalima kviesti try bloke.
  */
 async function baigtiPrisijungima(formData: FormData, administratorius: boolean): Promise<never> {
   const supabase = await sukurtiSupabase();
-  await supabase.rpc("pazymeti_prisijungima");
+  const { error: laikoKlaida } = await supabase.rpc("pazymeti_prisijungima");
+  if (laikoKlaida) console.error("Prisijungimo laiko įrašyti nepavyko:", laikoKlaida.message);
 
   const kvietimas = tekstas(formData, "kvietimas");
-  if (kvietimas) {
-    const { data: kelioneId, error } = await supabase.rpc("prisijungti_pagal_kvietima", { p_kodas: kvietimas });
-    if (error) redirect("/keliones?pranesimas=kvietimasNebegalioja");
-    redirect(`/keliones/${kelioneId}?pranesimas=prisijungtaPrieKeliones`);
+  if (administratorius) {
+    redirect(kvietimas ? "/admin/paskyros?pranesimas=administratoriusNeprisijungia" : "/admin/paskyros");
   }
-  if (administratorius) redirect("/admin/paskyros");
-  redirect(saugusGrizimas(tekstas(formData, "grizti")) ?? "/keliones");
+  if (kvietimas) redirect(await prisijungtiPagalKvietima(kvietimas));
+  redirect(saugusKelias(tekstas(formData, "grizti")) ?? "/keliones");
 }
 
 // ---------------------------------------------------------------------
@@ -176,7 +173,7 @@ export async function prisijungtiSuGoogle(_ankstesne: FormosBusena, formData: Fo
 
   const atgal = new URL("/auth/callback", await svetainesKilme());
   const kvietimas = tekstas(formData, "kvietimas");
-  const grizti = saugusGrizimas(tekstas(formData, "grizti"));
+  const grizti = saugusKelias(tekstas(formData, "grizti"));
   if (kvietimas) atgal.searchParams.set("kvietimas", kvietimas);
   if (grizti) atgal.searchParams.set("grizti", grizti);
 
@@ -267,15 +264,30 @@ export async function keistiSlaptazodi(_ankstesne: FormosBusena, formData: FormD
 
   // Jei paskyra turi slaptažodį – pirmiausia patikriname dabartinį (atskiru klientu,
   // kad nepasikeistų naršyklės sesija). „Google“ paskyra slaptažodį nusistato be jo.
+  // Galioja tas pats 5 bandymų užraktas kaip prisijungiant (N12.5) – kitaip dabartinį
+  // slaptažodį būtų galima spėlioti be ribos.
   if (naudotojas.turiSlaptazodi && naudotojas.elPastas) {
     const dabartinis = tekstas(formData, "dabartinis");
     if (!dabartinis) return { klaidos: { dabartinis: t("prisijungimas.iveskiteSlaptazodi") } };
+
+    const admin = sukurtiAdminSupabase();
+    const { data: auth } = await admin.auth.admin.getUserById(naudotojas.id);
+    const uzraktas = (auth.user?.app_metadata ?? {}) as UzraktoBusena;
+    const liko = likoMinuciu(uzraktas, new Date());
+    if (liko !== null) return { klaidos: { dabartinis: t("prisijungimas.uzrakinta", { n: liko }) } };
+
     const tikrintojas = createClient(supabaseAdresas(), supabaseViesasRaktas(), {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { error } = await tikrintojas.auth.signInWithPassword({ email: naudotojas.elPastas, password: dabartinis });
-    if (error) return { klaidos: { dabartinis: t("paskyra.dabartinisNeteisingas") } };
+    if (error) {
+      const { busena, uzrakinta } = poNesekmingoBandymo(uzraktas, new Date(), uzraktoTrukme());
+      await admin.auth.admin.updateUserById(naudotojas.id, { app_metadata: busena });
+      if (uzrakinta) return { klaidos: { dabartinis: t("prisijungimas.uzrakinta", { n: Math.ceil(uzraktoTrukme()) }) } };
+      return { klaidos: { dabartinis: t("paskyra.dabartinisNeteisingas") } };
+    }
     await tikrintojas.auth.signOut({ scope: "local" });
+    if (reikiaIsvalyti(uzraktas)) await admin.auth.admin.updateUserById(naudotojas.id, { app_metadata: ISVALYTA });
   }
 
   const supabase = await sukurtiSupabase();

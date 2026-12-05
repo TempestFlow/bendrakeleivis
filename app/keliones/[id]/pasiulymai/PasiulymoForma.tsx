@@ -108,12 +108,18 @@ export function PasiulymoForma({ kelionesId, galimi, dienos, pradinisTipas, reda
     try {
       const atsakymas = await fetch(`/api/vietos?q=${encodeURIComponent(q)}`);
       const duomenys = (await atsakymas.json()) as { vietos?: RastaVieta[]; klaida?: string };
-      if (!atsakymas.ok || !duomenys.vietos) throw new Error(duomenys.klaida);
+      if (!atsakymas.ok || !duomenys.vietos) {
+        // Rodome tik mūsų serverio lietuvišką paaiškinimą (pvz., „Per dažnai…“)
+        setRezultatai(null);
+        setPaieskosKlaida(duomenys.klaida || t("pasiulymai.paieskaNeveikia"));
+        return;
+      }
       setRezultatai(duomenys.vietos);
       if (duomenys.vietos.length === 0) setPaieskosKlaida(t("pasiulymai.niekoNerasta"));
-    } catch (klaida) {
+    } catch {
+      // Nutrūko ryšys ar atsakymas ne JSON – naršyklės (angliško) klaidos teksto nerodome
       setRezultatai(null);
-      setPaieskosKlaida(klaida instanceof Error && klaida.message ? klaida.message : t("pasiulymai.paieskaNeveikia"));
+      setPaieskosKlaida(t("pasiulymai.paieskaNeveikia"));
     } finally {
       setIeskoma(false);
     }

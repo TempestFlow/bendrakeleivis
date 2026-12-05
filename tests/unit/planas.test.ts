@@ -57,7 +57,7 @@ describe("Plano keitimas", () => {
     expect(laikoTekstas("09:00:00")).toBe("09:00");
     expect(laikoTekstas(null)).toBeNull();
   });
-  test("Skirtingų dienų žymekliai skiriasi (pilnas / tuščiaviduris ir spalva)", () => {
+  test("TA27 Skirtingų dienų žymekliai skiriasi (pilnas / tuščiaviduris ir spalva)", () => {
     const stiliai = [1, 2, 3, 4, 5, 6, 7, 8].map((d) => JSON.stringify(dienosStilius(d)));
     expect(new Set(stiliai).size).toBe(8);
     expect(dienosStilius(1).fonas).not.toBe("#ffffff");

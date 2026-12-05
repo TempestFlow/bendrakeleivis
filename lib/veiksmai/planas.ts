@@ -4,7 +4,7 @@
 // tikrinama čia, o galutinai – RLS politikos ir DB funkcija `perrikiuoti_plana` (N12.3, N12.4).
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { z } from "@/lib/schemos/zod";
 import { t } from "@/lib/i18n";
 import { dbKlaida } from "@/lib/klaidos";
 import { kelionesSuvestine } from "@/lib/keliones";

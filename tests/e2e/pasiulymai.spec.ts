@@ -64,6 +64,15 @@ test("TA17 Vietos pasiūlymas matomas nariams ir jiems pranešama", async ({ pag
   await jono.goto(PASIULYMAI);
   await expect(kortele(jono, "Trastevere").getByText("2 diena · siūlo Ona")).toBeVisible();
   await kitas.close();
+
+  // Tomas (jau balsavęs už visus kitus) – irgi: vienas naujas pranešimas ir balsavimo mygtukai
+  const trecias = await browser.newContext();
+  const tomo = await trecias.newPage();
+  await prisijungti(tomo, "tomas");
+  await expect(tomo.getByRole("button", { name: "Pranešimai: 1 naujas" })).toBeVisible();
+  await tomo.goto(PASIULYMAI);
+  await expect(kortele(tomo, "Trastevere").getByRole("button", { name: "Balsuoti „už“: Trastevere" })).toBeVisible();
+  await trecias.close();
 });
 
 test("TA18 Kryptis išrinkta – jos siūlyti negalima, datas – galima", async ({ page }) => {
