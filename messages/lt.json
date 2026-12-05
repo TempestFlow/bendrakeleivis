@@ -78,41 +78,6 @@
     "bandytiDarKarta": "Bandyti dar kartą",
     "griztiIKeliones": "Grįžti į mano keliones"
   },
-  "kurimas": {
-    "antraste": "Išdėstymo peržiūra",
-    "paaiskinimas": "Šis langas matomas tik kūrimo režimu: jame parodyti bendri sąsajos komponentai su maketų duomenimis. Tikri langai bus sukurti kituose etapuose.",
-    "pranesimuPavyzdziai": "Pranešimų pavyzdžiai",
-    "informacija": "Sukūrus kelionę iškart parodoma kvietimo nuoroda draugams.",
-    "ispejimas": "Liko neapmokėtų skolų – prieš užbaigdami kelionę pasitikrinkite suvestinę.",
-    "klaida": "Įveskite sumą, didesnę už 0",
-    "sekme": "Išlaida išsaugota",
-    "rodytiTrumpaPranesima": "Rodyti trumpą pranešimą",
-    "atidarytiPatvirtinima": "Atidaryti patvirtinimo langą",
-    "patvirtinimoAntraste": "Užblokuoti paskyrą?",
-    "patvirtinimoTekstas": "Naudotojas „Mantas“ (mantas@example.com) nebegalės prisijungti. Šio veiksmo atšaukti nebus galima.",
-    "patvirtinimoMygtukas": "Blokuoti",
-    "patvirtinta": "Patvirtinta",
-    "atsaukta": "Atšaukta – niekas nepakeista",
-    "mygtukai": "Mygtukai",
-    "pagrindinis": "Pagrindinis",
-    "antrinis": "Antrinis",
-    "pavojingas": "Pavojingas",
-    "neaktyvus": "Neaktyvus",
-    "naujaIslaida": "Nauja išlaida",
-    "zenkleliai": "Ženkleliai",
-    "isrinkta": "Išrinkta",
-    "balsuojama": "Balsuojama",
-    "istrinta": "Ištrinta",
-    "laukas": "Formos laukas",
-    "suma": "Suma",
-    "sumaPagalba": "Pvz., 12,50",
-    "naudotojoVardas": "Jonas",
-    "kelionesPavadinimas": "Kelionė į Romą",
-    "kryptis": "Roma",
-    "pranesimas1": "Kelionės datos – laukiama jūsų balso",
-    "pranesimas2": "Koliziejus – vietos pasiūlymas",
-    "pranesimas3": "Tomas pažymėjo, kad grąžino 142,00 €"
-  },
   "prisijungimas": {
     "puslapis": "Prisijungimas ir registracija",
     "antraste": "Prisijungimas",
@@ -285,7 +250,9 @@
     "kelioneSukurta": "Kelionė sukurta – nusiųskite draugams kvietimo nuorodą",
     "pasiulymasPakeistas": "Pasiūlymas pakeistas",
     "islaidaIssaugota": "Išlaida išsaugota",
-    "laiskuNepavyko": "Veiksmas atliktas, bet el. laiškų išsiųsti nepavyko – nariai pranešimą matys sistemoje."
+    "laiskuNepavyko": "Veiksmas atliktas, bet el. laiškų išsiųsti nepavyko – nariai pranešimą matys sistemoje.",
+    "pasalintasIsKeliones": "Jūs buvote pašalintas iš šios kelionės. Paprašykite organizatoriaus atsiųsti naują kvietimą el. paštu.",
+    "administratoriusNeprisijungia": "Administratorius prie kelionių neprisijungia."
   },
   "authKlaidos": {
     "invalid_credentials": "Neteisingas el. paštas arba slaptažodis",
@@ -331,7 +298,10 @@
     "narys_nerastas": "Narys nerastas.",
     "narys_neatsiskaites": "Narys dar neatsiskaitęs – pašalinti galima tik tada, kai jo balansas 0,00 €.",
     "netinkama_diena": "Netinkama diena.",
-    "iraso_nera": "Plano įrašas nerastas."
+    "iraso_nera": "Plano įrašas nerastas.",
+    "administratorius": "Administratorius kelionėse nedalyvauja.",
+    "pasalintas": "Jūs buvote pašalintas iš šios kelionės. Paprašykite organizatoriaus atsiųsti naują kvietimą el. paštu.",
+    "ne_jusu_atsiskaitymas": "Atsiskaitymas nerastas."
   },
   "privatumas": {
     "antraste": "Privatumo politika",

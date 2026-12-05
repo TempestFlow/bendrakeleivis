@@ -49,15 +49,13 @@ export default async function ManoKeliones({ searchParams }: Savybes) {
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="mr-auto text-3xl font-bold">{t("keliones.antraste")}</h1>
               <KvietimoKodoForma />
-              {!formaAtidaryta && (
-                // Telefone tas pats veiksmas – apvalus „+“ apačioje (17 maketas)
-                <div className="hidden md:block">
-                  <Link href="/keliones?nauja=1" className={mygtukoKlases("pagrindinis")}>
-                    <Plus aria-hidden="true" className="size-4" />
-                    {t("keliones.naujaKelione")}
-                  </Link>
-                </div>
-              )}
+              {/* Kaip 10 makete – matomas ir atidarius formą. Telefone tas pats veiksmas – apvalus „+“ apačioje (17 maketas) */}
+              <div className="hidden md:block">
+                <Link href="/keliones?nauja=1" className={mygtukoKlases("pagrindinis")}>
+                  <Plus aria-hidden="true" className="size-4" />
+                  {t("keliones.naujaKelione")}
+                </Link>
+              </div>
             </div>
 
             {suvestines.length === 0 && <p className="mt-8 max-w-xl text-neutral-700">{t("keliones.tuscia")}</p>}

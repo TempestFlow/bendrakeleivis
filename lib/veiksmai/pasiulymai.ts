@@ -5,7 +5,7 @@
 // `pasirinkti_lygiuju_varianta` (N12.3, N12.4). Balsavimo rezultatą nustato duomenų bazė.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { z } from "@/lib/schemos/zod";
 import { arIsrinkta } from "@/lib/demesys";
 import { t } from "@/lib/i18n";
 import { dbKlaida } from "@/lib/klaidos";
@@ -72,6 +72,8 @@ export async function pateiktiPasiulyma(_ankstesne: FormosBusena, formData: Form
 
   const supabase = await sukurtiSupabase();
   const { error } = await supabase.from("pasiulymas").insert({ kelione_id: kelionesId, ...p });
+  // 23505 – tą patį pasiūlymą ką tik pateikė lygiagreti užklausa (unikalus indeksas DB, N11.4)
+  if (error?.code === "23505") return { klaidos: { [reiksmesLaukas(p.tipas)]: t("pasiulymai.jauYra") } };
   if (error) return { bendraKlaida: dbKlaida(error) };
 
   // Sistemoje nariams pranešama varpeliu ir skirtukų skaitikliais (jie skaičiuojami iš duomenų),
@@ -104,6 +106,7 @@ export async function keistiPasiulyma(_ankstesne: FormosBusena, formData: FormDa
 
   const supabase = await sukurtiSupabase();
   const { data, error } = await supabase.from("pasiulymas").update(laukai).eq("id", id).select("id");
+  if (error?.code === "23505") return { klaidos: { [reiksmesLaukas(tipas)]: t("pasiulymai.jauYra") } };
   if (error) return { bendraKlaida: dbKlaida(error) };
   if (!data?.length) return { bendraKlaida: t("pasiulymai.keistiNebegalima") };
 
@@ -113,8 +116,14 @@ export async function keistiPasiulyma(_ankstesne: FormosBusena, formData: FormDa
 
 /** „Ištrinti“ – pasiūlymas lieka su būsena „istrintas“ (N6.4). */
 export async function pasalintiPasiulyma(kelionesId: string, id: string): Promise<MygtukoRezultatas> {
-  await naudotojas();
-  if (!idSchema.safeParse(kelionesId).success || !idSchema.safeParse(id).success) return nepavyko();
+  const n = await naudotojas();
+  if (!idSchema.safeParse(id).success) return nepavyko();
+  // Ištrinti gali tik autorius, kol balsuojama (R4.3; RLS tikrina dar kartą)
+  const suvestine = await planuojamaKelione(n.id, kelionesId);
+  const esamas = suvestine?.pasiulymai.find((x) => x.id === id);
+  if (!esamas || esamas.autoriusId !== n.id || esamas.busena !== "balsuojama") {
+    return { ok: false, klaida: t("pasiulymai.keistiNebegalima") };
+  }
   // Ištrynus krypties ar datų variantą apklausa gali baigtis – tada pranešama el. paštu
   const balsuojami = await balsuojamiPasiulymai([kelionesId]);
   const supabase = await sukurtiSupabase();

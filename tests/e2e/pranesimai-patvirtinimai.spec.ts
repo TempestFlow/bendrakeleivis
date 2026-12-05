@@ -66,6 +66,20 @@ test("TA57 Žemėlapyje visada matyti „© OpenStreetMap contributors“", asyn
   await expect(page.getByText("© OpenStreetMap contributors")).toBeVisible();
 });
 
+test("TA57 Nutrūkus ryšiui – įspėjimas visuose languose, atsiradus – „Ryšys atkurtas“", async ({ page, context }) => {
+  await prisijungti(page, "ona");
+  // Ne tik kelionės languose: „Mano kelionės“ ir paskyros puslapis
+  for (const kelias of ["/keliones", "/paskyra"]) {
+    await page.goto(kelias);
+    await context.setOffline(true);
+    const ispejimas = page.getByRole("status").filter({ hasText: "Nėra ryšio su internetu" });
+    await expect(ispejimas).toBeVisible();
+    await context.setOffline(false);
+    await expect(ispejimas).toBeHidden();
+    await expect(page.getByRole("status").filter({ hasText: "Ryšys atkurtas – duomenys atnaujinti" })).toBeVisible();
+  }
+});
+
 test.describe("El. pašto paslauga nepasiekiama", () => {
   // Antras testų serveris (playwright.config.ts): SMTP nukreiptas į uždarytą prievadą
   test.skip(Boolean(process.env.E2E_BASE_URL), "Reikia antro testų serverio su neveikiančiu SMTP");

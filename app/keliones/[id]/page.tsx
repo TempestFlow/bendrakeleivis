@@ -43,7 +43,7 @@ export default async function KelionesApzvalga({ params }: Savybes) {
 
   const supabase = await sukurtiSupabase();
   const [rezervacijos, kvietimas] = await Promise.all([
-    supabase.from("rezervacijos_nuoroda").select("id, pavadinimas, nuoroda").eq("kelione_id", id).order("pavadinimas"),
+    supabase.from("rezervacijos_nuoroda").select("id, pavadinimas, nuoroda").eq("kelione_id", id),
     // Bendra (be el. pašto) dar galiojanti kvietimo nuoroda – ją mato tik organizatorius (RLS)
     tvarko
       ? supabase
@@ -71,10 +71,10 @@ export default async function KelionesApzvalga({ params }: Savybes) {
     .map((n) => ({ vardas: n.vardas, balansas: suvestine.balansai.get(n.naudotojasId) ?? 0 }))
     .filter((n) => Math.abs(n.balansas) >= 0.005);
 
-  const rezervacijuSarasas: Rezervacija[] = ((rezervacijos.data ?? []) as Omit<Rezervacija, "trumpa">[]).map((r) => ({
-    ...r,
-    trumpa: trumpaNuoroda(r.nuoroda),
-  }));
+  // Rikiuojama pagal lietuvių abėcėlę (N1.3) – DB rikiuotų pagal savo taisykles
+  const rezervacijuSarasas: Rezervacija[] = ((rezervacijos.data ?? []) as Omit<Rezervacija, "trumpa">[])
+    .map((r) => ({ ...r, trumpa: trumpaNuoroda(r.nuoroda) }))
+    .sort((a, b) => a.pavadinimas.localeCompare(b.pavadinimas, "lt"));
 
   return (
     <main id="turinys" className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 md:pb-10">

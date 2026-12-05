@@ -55,14 +55,18 @@ test("TA31 Neteisinga suma: 0 ir −5 neišsaugomi, klaida prie lauko", async ({
   await page.goto(`${ISLAIDOS}?nauja=1`);
   const f = forma(page);
   await f.getByLabel("Aprašymas").fill("Kava");
+  await f.getByLabel("Mokėjo").selectOption({ label: "Ona" });
+  await f.getByRole("checkbox", { name: /Tomas/ }).uncheck();
 
   for (const suma of ["0", "-5"]) {
     await f.getByLabel("Suma").fill(suma);
     await f.getByRole("button", { name: "Išsaugoti išlaidą" }).click();
     await expect(f.getByText("Įveskite sumą, didesnę už 0")).toBeVisible();
     await expect(f.getByLabel("Suma")).toHaveAttribute("aria-invalid", "true");
-    // Įvesti duomenys lieka
+    // Įvesti duomenys lieka – ir pasirinkimai (mokėtojas, nuimtas narys)
     await expect(f.getByLabel("Aprašymas")).toHaveValue("Kava");
+    await expect(f.getByLabel("Mokėjo")).toHaveValue(PASKYROS.ona.id);
+    await expect(f.getByRole("checkbox", { name: /Tomas/ })).not.toBeChecked();
   }
   expect(await islaidosDb("Kava")).toEqual([]);
 });

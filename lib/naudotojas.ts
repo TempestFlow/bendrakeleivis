@@ -69,9 +69,8 @@ export async function organizuojamosKeliones(naudotojoId: string): Promise<strin
     .from("kelione")
     .select("pavadinimas")
     .eq("organizatorius_id", naudotojoId)
-    .eq("busena", "planuojama")
-    .order("pavadinimas");
-  return (data ?? []).map((k) => k.pavadinimas as string);
+    .eq("busena", "planuojama");
+  return (data ?? []).map((k) => k.pavadinimas as string).sort((a, b) => a.localeCompare(b, "lt"));
 }
 
 /** Duomenys viršutinei juostai. */

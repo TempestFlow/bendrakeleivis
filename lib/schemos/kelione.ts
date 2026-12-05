@@ -1,5 +1,5 @@
 // Kelionės formų patikra (zod): nauja kelionė (R2.1), rezervacijos nuoroda (P5), kvietimas el. paštu (R3.1).
-import { z } from "zod";
+import { z } from "@/lib/schemos/zod";
 import { t } from "@/lib/i18n";
 
 /** Tikra kalendoriaus data MMMM-MM-DD (ne 2027-02-30). */

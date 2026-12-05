@@ -3,7 +3,7 @@
 // Krypties ar datų apklausa (R4.5, 12 maketas A): kiekvienas narys balsuoja už vieną variantą.
 // Balsavus visiems laimi daugiausia balsų surinkęs variantas; lygiųjų atveju organizatorius
 // pasirenka vieną iš lyderių. Rezultatą nustato DB funkcija – čia tik rodymas ir mygtukai.
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { Check, CircleAlert } from "lucide-react";
 import { InicialuEile } from "@/components/ui/Inicialai";
@@ -74,8 +74,9 @@ export function ApklausosKortele(p: Savybes) {
               const dalis = p.is ? Math.round((v.uzVardai.length / p.is) * 100) : 0;
               const mano = p.manoBalsas === v.id;
               return (
-                <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-neutral-300 py-2.5">
-                  <label className={`flex min-h-11 min-w-48 flex-1 items-center gap-3 ${p.galiBalsuoti ? "cursor-pointer" : ""}`}>
+                // Telefone (17 maketas) data, juosta ir balsų skaičius – vienoje eilutėje, todėl etiketė gali siaurėti (min-w-0)
+                <li key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-neutral-300 py-2.5 sm:gap-x-4">
+                  <label className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 sm:min-w-48 ${p.galiBalsuoti ? "cursor-pointer" : ""}`}>
                     {p.galiBalsuoti ? (
                       <input
                         type="radio"
@@ -93,10 +94,20 @@ export function ApklausosKortele(p: Savybes) {
                         {mano && <Check className="size-5 text-akcentas" />}
                       </span>
                     )}
-                    <span className="text-base sm:text-lg">{v.etikete}</span>
+                    <span className="text-sm sm:text-lg">
+                      {/* Datų intervalas lūžta tik ties „–“, ne datos viduje (2027-06-10 – 2027-06-17) */}
+                      {p.apklausa === "datos"
+                        ? v.etikete.split(" – ").map((data, i) => (
+                            <Fragment key={data}>
+                              {i > 0 && " – "}
+                              <span className="whitespace-nowrap">{data}</span>
+                            </Fragment>
+                          ))
+                        : v.etikete}
+                    </span>
                     {mano && <span className="text-sm text-neutral-600">({t("pasiulymai.jusuBalsas")} {t("pasiulymai.reiksme.uz")})</span>}
                   </label>
-                  <span aria-hidden="true" className="h-3 w-28 overflow-hidden rounded-sm border border-neutral-900 sm:w-40">
+                  <span aria-hidden="true" className="h-3 w-16 overflow-hidden rounded-sm border border-neutral-900 sm:w-40">
                     <span className="block h-full bg-neutral-800" style={{ width: `${dalis}%` }} />
                   </span>
                   <span className="w-6 text-lg font-bold">

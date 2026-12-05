@@ -1,5 +1,5 @@
 // Dienų plano įrašo keitimo patikra (R5.3): diena ir laikas „VV:MM“.
-import { z } from "zod";
+import { z } from "@/lib/schemos/zod";
 import { t } from "@/lib/i18n";
 
 /** Laikas 00:00–23:59, visada dviem skaitmenimis (kaip „14:30“). */

@@ -5,7 +5,7 @@
 // kelionėje DB trigeris neleidžia nieko keisti (N12.3, N12.4). Žinutėms el. laiškai nesiunčiami (P3).
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { z } from "@/lib/schemos/zod";
 import { t } from "@/lib/i18n";
 import { dbKlaida } from "@/lib/klaidos";
 import { gautiPrisijungusi } from "@/lib/naudotojas";
@@ -17,6 +17,13 @@ async function naudotojas() {
   const n = await gautiPrisijungusi();
   if (!n || n.busena !== "aktyvi") redirect("/prisijungti");
   return n;
+}
+
+/** Ar naudotojas yra aktyvus kelionės narys (ta pati DB funkcija, kurią naudoja RLS). */
+async function arNarys(kelionesId: string): Promise<boolean> {
+  const supabase = await sukurtiSupabase();
+  const { data } = await supabase.rpc("yra_narys", { p_kelione_id: kelionesId });
+  return data === true;
 }
 
 function atnaujinti(kelionesId: string) {
@@ -33,6 +40,7 @@ export async function siustiZinute(kelionesId: string, id: string, tekstas: stri
   await naudotojas();
   const tikrinimas = zinutesSchema.safeParse({ id, kelionesId, tekstas });
   if (!tikrinimas.success) return { ok: false, klaida: tikrinimas.error.issues[0]?.message ?? t("pokalbis.nepavykoIssiusti") };
+  if (!(await arNarys(kelionesId))) return { ok: false, klaida: t("dbKlaidos.kelione_nerasta") };
 
   const supabase = await sukurtiSupabase();
   const { error } = await supabase
@@ -48,11 +56,15 @@ export async function siustiZinute(kelionesId: string, id: string, tekstas: stri
 
 /** „Ištrinti“ savo žinutę: eilutė lieka su būsena „istrinta“ (N6.4), kiti mato „Žinutė ištrinta“. */
 export async function istrintiZinute(kelionesId: string, id: string): Promise<MygtukoRezultatas> {
-  await naudotojas();
+  const n = await naudotojas();
   if (!z.uuid().safeParse(kelionesId).success || !z.uuid().safeParse(id).success) {
     return { ok: false, klaida: t("bendra.nepavykoIssaugoti") };
   }
   const supabase = await sukurtiSupabase();
+  // Ištrinti galima tik savo žinutę
+  const { data: zinute } = await supabase.from("pokalbio_zinute").select("autorius_id").eq("id", id).eq("kelione_id", kelionesId).maybeSingle();
+  if (!zinute || zinute.autorius_id !== n.id) return { ok: false, klaida: t("pokalbis.tikSavo") };
+
   // RLS leidžia keisti tik savo matomą žinutę – svetimos tiesiog neatnaujinamos (0 eilučių)
   const { data, error } = await supabase
     .from("pokalbio_zinute")

@@ -3,7 +3,7 @@
 // „Kaip atsiskaityti“ (R6.3, R7.1, R7.2; 14 maketas B, 17 maketas b).
 // Skolininkas prie savo pervedimo mato „Pažymėti, kad grąžinau“, gavėjas – „Patvirtinti“ ir „Atmesti“.
 // Pinigai pervedami banke – sistema tik pažymi, kad tai įvyko.
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Inicialai } from "@/components/ui/Inicialai";
 import { Mygtukas } from "@/components/ui/Mygtukas";
 import { PatvirtinimoLangas } from "@/components/ui/PatvirtinimoLangas";
@@ -44,11 +44,16 @@ function PazymejimoForma({ kelionesId, e, onUzdaryti }: { kelionesId: string; e:
   const [vykdoma, pradeti] = useTransition();
   const rodyti = useTrumpasPranesimas();
   const laukoId = `grazinta-${e.kamId}`;
+  // Atsiskaitymo id sugeneruojamas vieną kartą: jei ta pati užklausa nueitų du kartus,
+  // antras įrašas nesukuriamas (N11.4, DB funkcija pazymeti_atsiskaityma)
+  const atsiskaitymoId = useRef<string | null>(null);
 
   function pateikti(ivykis: FormEvent) {
     ivykis.preventDefault();
+    atsiskaitymoId.current ??= crypto.randomUUID();
+    const id = atsiskaitymoId.current;
     pradeti(async () => {
-      const rezultatas = await pazymetiGrazinima(kelionesId, e.kamId, suma);
+      const rezultatas = await pazymetiGrazinima(kelionesId, e.kamId, suma, id);
       if (rezultatas.ok) {
         rodyti(rezultatas.pranesimas);
         onUzdaryti();

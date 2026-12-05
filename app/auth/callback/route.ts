@@ -2,6 +2,8 @@
 // iškeičiame į sesiją. Pirmą kartą prisijungus paskyrą („naudotojas“) sukuria DB trigeris
 // su „Google“ vardu ir el. paštu (TA5).
 import { NextResponse, type NextRequest } from "next/server";
+import { prisijungtiPagalKvietima } from "@/lib/kvietimai";
+import { saugusKelias } from "@/lib/nukreipimas";
 import { sukurtiSupabase } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
@@ -28,15 +30,15 @@ export async function GET(request: NextRequest) {
     return atgal("/prisijungti?klaida=uzblokuota");
   }
 
-  await supabase.rpc("pazymeti_prisijungima");
+  const { error: laikoKlaida } = await supabase.rpc("pazymeti_prisijungima");
+  if (laikoKlaida) console.error("Prisijungimo laiko įrašyti nepavyko:", laikoKlaida.message);
 
+  // Administratorius kelionėse nedalyvauja – jo kvietimas neprijungia (tai tikrina ir DB)
   const kvietimas = parametrai.get("kvietimas");
-  if (kvietimas) {
-    const { data: kelioneId, error: e } = await supabase.rpc("prisijungti_pagal_kvietima", { p_kodas: kvietimas });
-    return atgal(e ? "/keliones?pranesimas=kvietimasNebegalioja" : `/keliones/${kelioneId}?pranesimas=prisijungtaPrieKeliones`);
+  if (paskyra.sistemos_role === "administratorius") {
+    return atgal(kvietimas ? "/admin/paskyros?pranesimas=administratoriusNeprisijungia" : "/admin/paskyros");
   }
-  if (paskyra.sistemos_role === "administratorius") return atgal("/admin/paskyros");
+  if (kvietimas) return atgal(await prisijungtiPagalKvietima(kvietimas));
 
-  const grizti = parametrai.get("grizti");
-  return atgal(grizti && grizti.startsWith("/") && !grizti.startsWith("//") ? grizti : "/keliones");
+  return atgal(saugusKelias(parametrai.get("grizti")) ?? "/keliones");
 }

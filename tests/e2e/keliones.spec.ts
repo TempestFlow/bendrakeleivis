@@ -37,6 +37,29 @@ test.describe("Mano kelionės ir kūrimas", () => {
     expect(kelione).toEqual({ busena: "planuojama", organizatorius_id: PASKYROS.jonas.id, kryptis: null, pradzios_data: null });
     const { data: naryste } = await admin.from("naryste").select("role").eq("kelione_id", id).single();
     expect(naryste!.role).toBe("organizatorius");
+
+    // Pasiūlymų formoje galima siūlyti ir kryptį, ir datas
+    await page.goto(`/keliones/${id}/pasiulymai`);
+    const pasiulymas = page.getByRole("region", { name: /^Naujas pasiūlym/ });
+    await expect(pasiulymas.getByRole("radio", { name: "Kryptis" })).toBeEnabled();
+    await expect(pasiulymas.getByRole("radio", { name: "Datos" })).toBeEnabled();
+    await pasiulymas.locator("label").filter({ hasText: /^Kryptis$/ }).click();
+    await expect(pasiulymas.getByLabel("Miestas")).toBeVisible();
+  });
+
+  test("TA48 Kelionės pavadinimas su SQL injekcijos tekstu išsaugomas ir rodomas kaip tekstas", async ({ page }) => {
+    await prisijungti(page, "jonas");
+    await page.goto("/keliones?nauja=1");
+    const forma = page.getByRole("region", { name: "Nauja kelionė" });
+    const pavadinimas = "' OR 1=1; -- <b>Ryga</b>";
+    await forma.getByLabel("Pavadinimas *").fill(pavadinimas);
+    await forma.getByRole("button", { name: "Sukurti" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: pavadinimas })).toBeVisible();
+    await expect(page.locator("b", { hasText: "Ryga" })).toHaveCount(0);
+    // Užklausa nieko kito nepakeitė: Jonas mato tik savo keliones
+    await page.goto("/keliones");
+    await expect(page.getByRole("article", { name: pavadinimas })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Planuojamos (3)" })).toBeVisible();
   });
 
   test("TA9 Neteisingos datos", async ({ page }) => {
@@ -163,6 +186,11 @@ test.describe("Organizatoriaus veiksmai", () => {
     await expect(ruta.getByText("Kelionė į Romą")).toHaveCount(0);
     await ruta.goto(ROMA);
     await expect(ruta.getByRole("heading", { name: "Kelionė nerasta" })).toBeVisible();
+    // ir pagal tą pačią bendrą nuorodą grįžti nebegali – tik pagal naują asmeninį kvietimą
+    await ruta.goto(`/k/${ROMOS_KVIETIMO_KODAS}`);
+    await expect(ruta).toHaveURL(/\/keliones(\?|$)/);
+    await expect(ruta.getByText("Jūs buvote pašalintas iš šios kelionės.", { exact: false })).toBeVisible();
+    await expect(ruta.getByText("Kelionė į Romą")).toHaveCount(0);
     await kitas.close();
   });
 

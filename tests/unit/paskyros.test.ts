@@ -1,8 +1,10 @@
 // Paskyrų grynosios funkcijos: užraktas (N12.5), formų patikra (R1.1), paieška (N12.6), klaidų tekstai.
 import { describe, expect, test } from "vitest";
 import { authKlaida, dbKlaida } from "@/lib/klaidos";
+import { saugusKelias } from "@/lib/nukreipimas";
 import { ilikeSablonas } from "@/lib/paieska";
 import { laukuKlaidos, naujoSlaptazodzioSchema, registracijosSchema } from "@/lib/schemos/paskyra";
+import { z } from "@/lib/schemos/zod";
 import { likoMinuciu, poNesekmingoBandymo, reikiaIsvalyti, uzraktoTrukme, type UzraktoBusena } from "@/lib/uzraktas";
 
 describe("Prisijungimo užraktas", () => {
@@ -78,5 +80,22 @@ describe("Paieška ir klaidų tekstai", () => {
     expect(dbKlaida({ hint: "narys_neatsiskaites" })).toBe("Narys dar neatsiskaitęs – pašalinti galima tik tada, kai jo balansas 0,00 €.");
     expect(dbKlaida({ hint: "toString" })).toBe("Nepavyko išsaugoti, bandykite dar kartą");
     expect(dbKlaida(null)).toBe("Nepavyko išsaugoti, bandykite dar kartą");
+  });
+});
+
+describe("Grįžimas po prisijungimo", () => {
+  test("TA3 Po prisijungimo grąžinama tik į savo svetainės puslapį", () => {
+    expect(saugusKelias("/keliones/123?skirtukas=1#p-1")).toBe("/keliones/123?skirtukas=1#p-1");
+    expect(saugusKelias("/prisijungti/naujas-slaptazodis")).toBe("/prisijungti/naujas-slaptazodis");
+    // Naršyklė šiuos adresus supranta kaip kitą svetainę – jų neleidžiame
+    for (const kitur of ["//kitas.lt", "/\\kitas.lt", "/\t/kitas.lt", "/\n/kitas.lt", "https://kitas.lt", "kitas.lt", ""]) {
+      expect(saugusKelias(kitur)).toBeNull();
+    }
+    expect(saugusKelias(null)).toBeNull();
+  });
+
+  test("TA55 Zod klaidos be mūsų teksto vis tiek lietuviškos", () => {
+    const r = z.object({ id: z.uuid() }).safeParse({ id: "ne-uuid" });
+    expect(r.error!.issues[0].message).not.toMatch(/invalid/i);
   });
 });

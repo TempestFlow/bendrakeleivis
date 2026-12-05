@@ -4,9 +4,8 @@ import { redirect } from "next/navigation";
 import { VirsutineJuosta } from "@/components/isdestymas/VirsutineJuosta";
 import { mygtukoKlases } from "@/components/ui/Mygtukas";
 import { t } from "@/lib/i18n";
-import { kvietimoInformacija } from "@/lib/kvietimai";
+import { kvietimoInformacija, prisijungtiPagalKvietima } from "@/lib/kvietimai";
 import { gautiPrisijungusi, juostosNaudotojas } from "@/lib/naudotojas";
-import { sukurtiSupabase } from "@/lib/supabase/server";
 import { PrisijungimoLangas } from "@/app/prisijungti/PrisijungimoLangas";
 
 export const metadata: Metadata = { title: t("prisijungimas.puslapis") };
@@ -16,7 +15,8 @@ type Savybes = { params: Promise<{ kodas: string }> };
 // Kvietimo nuoroda /k/<kodas> (verslo taisyklė 7):
 // – kvietimas negalioja → „Kvietimas nebegalioja“;
 // – svečias → prisijungimo ir registracijos langas su kvietimo juosta;
-// – prisijungęs naudotojas → iškart tampa dalyviu ir atidaroma kelionė.
+// – prisijungęs naudotojas → iškart tampa dalyviu ir atidaroma kelionė;
+// – administratorius kelionėse nedalyvauja → paskyrų sąrašas su paaiškinimu.
 export default async function Kvietimas({ params }: Savybes) {
   const { kodas } = await params;
   const informacija = await kvietimoInformacija(kodas);
@@ -39,9 +39,8 @@ export default async function Kvietimas({ params }: Savybes) {
 
   if (naudotojas) {
     if (naudotojas.busena !== "aktyvi") redirect("/auth/atsijungti?klaida=uzblokuota");
-    const supabase = await sukurtiSupabase();
-    const { data: kelioneId, error } = await supabase.rpc("prisijungti_pagal_kvietima", { p_kodas: kodas });
-    redirect(error ? "/keliones?pranesimas=kvietimasNebegalioja" : `/keliones/${kelioneId}`);
+    if (naudotojas.sistemosRole === "administratorius") redirect("/admin/paskyros?pranesimas=administratoriusNeprisijungia");
+    redirect(await prisijungtiPagalKvietima(kodas, false));
   }
 
   return <PrisijungimoLangas kvietimas={informacija} />;

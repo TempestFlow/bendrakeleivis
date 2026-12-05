@@ -111,6 +111,38 @@ describe("Narių šalinimas", () => {
     const onosSalinimas = await lina.rpc("pasalinti_nari", { p_kelione_id: k, p_naudotojas_id: PASKYROS.ona.id });
     expect(onosSalinimas.error?.hint).toBe("narys_neatsiskaites"); // Ona – laukiančio atsiskaitymo gavėja
   });
+
+  test("TA16 Pašalintas narys negrįžta pagal bendrą nuorodą, grįžta tik pagal naują asmeninį kvietimą", async () => {
+    const k = await naujaKelione("lina", ["mantas"]);
+    const lina = await kaip("lina");
+    const mantas = await kaip("mantas");
+    // Ankstesnis asmeninis kvietimas Mantui (sukurtas prieš jam prisijungiant) – jis irgi nebetinka
+    const senas = "SenasKvietimas01";
+    await admin.from("kvietimas").insert({
+      kelione_id: k,
+      kodas: senas,
+      el_pastas: PASKYROS.mantas.elPastas,
+      galiojimo_data: new Date(Date.now() + 6 * 24 * 3600_000).toISOString(), // sukurtas prieš parą
+    });
+    expect((await lina.rpc("pasalinti_nari", { p_kelione_id: k, p_naudotojas_id: PASKYROS.mantas.id })).error).toBeNull();
+
+    // Bendra nuoroda (ta pati, pagal kurią prisijungė) ir senas kvietimas – ne
+    const { data: bendras } = await admin.from("kvietimas").select("kodas").eq("kelione_id", k).is("el_pastas", null).single();
+    expect((await mantas.rpc("prisijungti_pagal_kvietima", { p_kodas: bendras!.kodas })).error?.hint).toBe("pasalintas");
+    expect((await mantas.rpc("prisijungti_pagal_kvietima", { p_kodas: senas })).error?.hint).toBe("pasalintas");
+    expect((await mantas.from("kelione").select("id").eq("id", k)).data).toEqual([]);
+
+    // Naujas kvietimas kitam el. paštui – irgi ne
+    await lina.from("kvietimas").insert({ kelione_id: k, kodas: "KitamAdresui0001", el_pastas: "kitas@example.com" });
+    expect((await mantas.rpc("prisijungti_pagal_kvietima", { p_kodas: "KitamAdresui0001" })).error?.hint).toBe("pasalintas");
+
+    // Organizatorius iš naujo pakviečia Mantą jo el. paštu – grįžta
+    await lina.from("kvietimas").insert({ kelione_id: k, kodas: "NaujasMantui0001", el_pastas: PASKYROS.mantas.elPastas });
+    expect((await mantas.rpc("prisijungti_pagal_kvietima", { p_kodas: "NaujasMantui0001" })).error).toBeNull();
+    const { data: naryste } = await admin.from("naryste").select("busena").eq("kelione_id", k).eq("naudotojas_id", PASKYROS.mantas.id).single();
+    expect(naryste!.busena).toBe("aktyvi");
+    expect((await mantas.from("kelione").select("id").eq("id", k)).data).toEqual([{ id: k }]);
+  });
 });
 
 describe("Dienų planas", () => {

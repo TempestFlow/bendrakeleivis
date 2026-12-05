@@ -106,6 +106,70 @@ describe("Apribojimai", () => {
     }
   });
 
+  test("TA38 Duomenų bazė atmeta žinutę vien iš tarpų", async () => {
+    const ona = await kaip("ona");
+    const tarpai = await ona.from("pokalbio_zinute").insert({ kelione_id: KELIONES.roma, tekstas: "   \n  " });
+    expect(tarpai.error?.code).toBe("23514");
+  });
+
+  test("TA18 Duomenų bazė atmeta ilgesnę nei 100 simbolių kryptį (ji netilptų į kelionę)", async () => {
+    const k = await naujaKelione("lina", ["mantas"]);
+    const ilga = await (await kaip("mantas")).from("pasiulymas").insert({ kelione_id: k, tipas: "kryptis", reiksme: "R".repeat(101) });
+    expect(ilga.error?.code).toBe("23514");
+    const tinkama = await (await kaip("mantas")).from("pasiulymas").insert({ kelione_id: k, tipas: "kryptis", reiksme: "R".repeat(100) });
+    expect(tinkama.error).toBeNull();
+  });
+
+  test("TA52 Lygiagrečiai pateiktas tas pats pasiūlymas, rezervacija ir atsiskaitymas sukuriami vieną kartą", async () => {
+    const k = await naujaKelione("jonas", ["ona"]);
+    const jonas = await kaip("jonas");
+    const ona = await kaip("ona");
+
+    // Pasiūlymas: dvi vienu metu atėjusios užklausos (didžiosios raidės ir tarpai nesvarbu)
+    const pasiulymai = await Promise.all([
+      ona.from("pasiulymas").insert({ kelione_id: k, tipas: "vieta", reiksme: "Trastevere", diena: 2 }),
+      ona.from("pasiulymas").insert({ kelione_id: k, tipas: "vieta", reiksme: " trastevere ", diena: 2 }),
+    ]);
+    expect(pasiulymai.filter((r) => r.error?.code === "23505")).toHaveLength(1);
+    // Ta pati vieta kitai dienai – kitas pasiūlymas
+    expect((await ona.from("pasiulymas").insert({ kelione_id: k, tipas: "vieta", reiksme: "Trastevere", diena: 3 })).error).toBeNull();
+
+    // Rezervacijos nuoroda
+    const nuoroda = { kelione_id: k, pavadinimas: "Viešbutis", nuoroda: "https://booking.com/viesbutis" };
+    const rezervacijos = await Promise.all([jonas.from("rezervacijos_nuoroda").insert(nuoroda), jonas.from("rezervacijos_nuoroda").insert(nuoroda)]);
+    expect(rezervacijos.filter((r) => r.error?.code === "23505")).toHaveLength(1);
+
+    // Atsiskaitymas su tuo pačiu id (forma jį sugeneruoja vieną kartą)
+    await ona.rpc("issaugoti_islaida", {
+      p_islaida_id: null,
+      p_kelione_id: k,
+      p_mokejo_id: PASKYROS.ona.id,
+      p_suma: 20,
+      p_aprasymas: "Kava",
+      p_data: "2026-12-01",
+      p_dalyviai: [PASKYROS.jonas.id, PASKYROS.ona.id],
+    });
+    const id = crypto.randomUUID();
+    const laukai = { p_kelione_id: k, p_gavejas_id: PASKYROS.ona.id, p_suma: 4, p_id: id };
+    const [pirmas, antras] = await Promise.all([jonas.rpc("pazymeti_atsiskaityma", laukai), jonas.rpc("pazymeti_atsiskaityma", laukai)]);
+    expect(pirmas.error).toBeNull();
+    expect(antras.error).toBeNull();
+    expect(antras.data).toBe(id);
+    const { data: atsiskaitymai } = await admin.from("atsiskaitymas").select("id").eq("kelione_id", k);
+    expect(atsiskaitymai).toEqual([{ id }]);
+    // Svetimo atsiskaitymo id panaudoti negalima
+    const svetimas = await ona.rpc("pazymeti_atsiskaityma", { ...laukai, p_gavejas_id: PASKYROS.jonas.id });
+    expect(svetimas.error?.hint).toBe("ne_jusu_atsiskaitymas");
+
+    // Kelionė tuo pačiu pavadinimu tam pačiam organizatoriui
+    const pavadinimas = `Dublikatas ${Date.now()}`;
+    const keliones = await Promise.all([
+      jonas.rpc("sukurti_kelione", { p_pavadinimas: pavadinimas }),
+      jonas.rpc("sukurti_kelione", { p_pavadinimas: pavadinimas.toUpperCase() }),
+    ]);
+    expect(keliones.filter((r) => r.error?.code === "23505")).toHaveLength(1);
+  });
+
   test("TA18 Kryptį siūlyti po išrinkimo neleidžiama", async () => {
     const ona = await kaip("ona");
     const { error } = await ona

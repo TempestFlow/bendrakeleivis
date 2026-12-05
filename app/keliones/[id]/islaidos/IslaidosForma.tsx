@@ -88,7 +88,9 @@ export function IslaidosForma({ kelionesId, nariai, naudotojasId, siandien, reda
 
   return (
     <section aria-labelledby="islaidos-forma" className="rounded-lg border-2 border-neutral-900 bg-white p-4 sm:p-5 lg:max-w-3xl">
-      <form action={pateikti} noValidate className="space-y-4">
+      {/* onReset: React po veiksmo atstatytų formą – mokėtojas ir pažymėti nariai grįžtų į
+          pradines reikšmes, nors būsena kita. Atšaukiame, kad po klaidos pasirinkimai liktų (N4.1). */}
+      <form action={pateikti} onReset={(e) => e.preventDefault()} noValidate className="space-y-4">
         {/* Telefone – kaip 17 makete: „× Nauja išlaida · Išsaugoti“ vienoje eilutėje */}
         <div className="flex items-center gap-1 md:gap-3">
           <div className="md:hidden">

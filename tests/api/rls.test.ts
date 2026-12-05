@@ -133,6 +133,28 @@ describe("Rolių teisės", () => {
     expect(paskyros!.length).toBeGreaterThanOrEqual(11);
   });
 
+  test("TA46 Administratorius negali sukurti kelionės ir prisijungti pagal kvietimą", async () => {
+    const adm = await kaip("admin");
+    const kurimas = await adm.rpc("sukurti_kelione", { p_pavadinimas: "Administratoriaus kelionė" });
+    expect(kurimas.error?.hint).toBe("administratorius");
+    const prisijungimas = await adm.rpc("prisijungti_pagal_kvietima", { p_kodas: "7fQ2mX9pLs4dR8vT" });
+    expect(prisijungimas.error?.hint).toBe("administratorius");
+
+    // Net jei narystė atsirastų apeinant funkcijas – kelionės duomenų jis vis tiek nemato
+    // ir nėra skaičiuojamas balsuotoju (yra_narys ir balsuotojai tikrina sistemos rolę)
+    await admin.from("naryste").insert({ kelione_id: KELIONES.roma, naudotojas_id: PASKYROS.admin.id, role: "dalyvis" });
+    try {
+      for (const lentele of ["kelione", "pokalbio_zinute", "islaida", "pasiulymas"]) {
+        const { data } = await adm.from(lentele).select("id");
+        expect(data, lentele).toEqual([]);
+      }
+      const balsas = await adm.rpc("balsuoti", { p_pasiulymas_id: (await admin.from("pasiulymas").select("id").eq("reiksme", "Koliziejus").single()).data!.id, p_reiksme: "uz" });
+      expect(balsas.error).not.toBeNull();
+    } finally {
+      await admin.from("naryste").delete().eq("kelione_id", KELIONES.roma).eq("naudotojas_id", PASKYROS.admin.id);
+    }
+  });
+
   test("TA46 Naudotojas negali sau suteikti administratoriaus rolės ar keisti būsenos", async () => {
     const tomas = await kaip("tomas");
     const role = await tomas

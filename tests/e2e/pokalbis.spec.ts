@@ -40,12 +40,16 @@ test("TA37 Žinutė per 2 s atsiranda kito nario lange be perkrovimo", async ({ 
   await ona.uzdaryti();
 });
 
+/** Dabartinė valanda Lietuvos laiku (taip skaičiuoja ir demonstracinių duomenų atkūrimas). */
+const vilniausValanda = () => Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Vilnius", hour: "2-digit", hourCycle: "h23" }));
+
 test("TA37 Linija „Naujos žinutės (2)“ ir išdėstymas kaip 15 makete", async ({ page }) => {
   await prisijungti(page, "jonas");
   await page.goto(POKALBIS);
   const log = zinutes(page);
   await expect(log.getByText("Naujos žinutės (2)")).toBeVisible();
-  await expect(log.getByText("Šiandien")).toBeVisible();
+  // Demonstracinės žinutės – šiandien 10:40–10:52, o jei seed leistas iki 11 val. – vakar (README, 11 sprendimas)
+  await expect(log.getByText(vilniausValanda() >= 11 ? "Šiandien" : "Vakar", { exact: true })).toBeVisible();
   await expect(log.getByText(/^Jūs · 10:47$/)).toBeVisible();
   await expect(log.getByText(/^Eglė · 10:50$/)).toBeVisible();
   await expect(log.getByText("Žinutė ištrinta")).toBeVisible();

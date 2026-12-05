@@ -108,12 +108,18 @@ export function PasiulymoForma({ kelionesId, galimi, dienos, pradinisTipas, reda
     try {
       const atsakymas = await fetch(`/api/vietos?q=${encodeURIComponent(q)}`);
       const duomenys = (await atsakymas.json()) as { vietos?: RastaVieta[]; klaida?: string };
-      if (!atsakymas.ok || !duomenys.vietos) throw new Error(duomenys.klaida);
+      if (!atsakymas.ok || !duomenys.vietos) {
+        // Rodome tik mūsų serverio lietuvišką paaiškinimą (pvz., „Per dažnai…“)
+        setRezultatai(null);
+        setPaieskosKlaida(duomenys.klaida || t("pasiulymai.paieskaNeveikia"));
+        return;
+      }
       setRezultatai(duomenys.vietos);
       if (duomenys.vietos.length === 0) setPaieskosKlaida(t("pasiulymai.niekoNerasta"));
-    } catch (klaida) {
+    } catch {
+      // Nutrūko ryšys ar atsakymas ne JSON – naršyklės (angliško) klaidos teksto nerodome
       setRezultatai(null);
-      setPaieskosKlaida(klaida instanceof Error && klaida.message ? klaida.message : t("pasiulymai.paieskaNeveikia"));
+      setPaieskosKlaida(t("pasiulymai.paieskaNeveikia"));
     } finally {
       setIeskoma(false);
     }
@@ -149,7 +155,9 @@ export function PasiulymoForma({ kelionesId, galimi, dienos, pradinisTipas, reda
       <h2 id="naujas-antraste" className="mb-4 text-xl font-bold sm:text-2xl">
         {redaguojamas ? t("pasiulymai.keistiAntraste") : t("pasiulymai.naujas")}
       </h2>
-      <form action={veiksmas} noValidate className="space-y-4">
+      {/* onReset: React po veiksmo atstatytų formą – tipas, pasirinkta vieta ir diena grįžtų į
+          pradines reikšmes, nors būsena kita. Atšaukiame (N4.1); po sėkmės laukus valome per būseną. */}
+      <form action={veiksmas} onReset={(e) => e.preventDefault()} noValidate className="space-y-4">
         <input type="hidden" name="kelionesId" value={kelionesId} />
         {redaguojamas && <input type="hidden" name="id" value={redaguojamas.id} />}
         {busena.bendraKlaida && <Pranesimas tipas="klaida">{busena.bendraKlaida}</Pranesimas>}

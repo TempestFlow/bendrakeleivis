@@ -293,21 +293,30 @@ function Redagavimas({ kelionesId, irasas, numeris, paskutinis, dienuSkaicius, v
   const laukas = "min-h-11 rounded-md border border-neutral-500 bg-white px-3 text-base aria-invalid:border-2 aria-invalid:border-red-700 md:min-h-10";
   return (
     <div className="flex flex-wrap items-start gap-3 border-t-2 border-dashed border-neutral-400 p-3">
-      <div className="flex items-center gap-2">
-        <label htmlFor={`${id}-diena`}>{t("planas.diena")}</label>
-        <select
-          id={`${id}-diena`}
-          value={diena}
-          onChange={(e) => setDiena(e.target.value)}
-          aria-invalid={klaidos.diena ? true : undefined}
-          className={`${laukas} w-32`}
-        >
-          {Array.from({ length: dienuSkaicius }, (_, i) => i + 1).map((n) => (
-            <option key={n} value={n}>
-              {t("planas.dienaN", { n })}
-            </option>
-          ))}
-        </select>
+      <div>
+        <div className="flex items-center gap-2">
+          <label htmlFor={`${id}-diena`}>{t("planas.diena")}</label>
+          <select
+            id={`${id}-diena`}
+            value={diena}
+            onChange={(e) => setDiena(e.target.value)}
+            aria-invalid={klaidos.diena ? true : undefined}
+            aria-describedby={klaidos.diena ? `${id}-diena-klaida` : undefined}
+            className={`${laukas} w-32`}
+          >
+            {Array.from({ length: dienuSkaicius }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {t("planas.dienaN", { n })}
+              </option>
+            ))}
+          </select>
+        </div>
+        {klaidos.diena && (
+          <p id={`${id}-diena-klaida`} className="mt-1 flex items-start gap-1 text-sm text-red-800">
+            <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            {klaidos.diena}
+          </p>
+        )}
       </div>
       <div>
         <div className="flex items-center gap-2">
