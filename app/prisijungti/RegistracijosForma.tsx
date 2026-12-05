@@ -19,7 +19,10 @@ export function RegistracijosForma({ kvietimas, grizti }: Savybes) {
     setLaukai((l) => ({ ...l, [laukas]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
   return (
-    <form action={veiksmas} noValidate className="space-y-4">
+    // React po formos veiksmo pats iškviečia form.reset(): teksto laukai išlieka, bet žymimieji
+    // langeliai, radijo mygtukai ir sąrašai grįžtų į pradines reikšmes, nors būsena kita.
+    // Atšaukiame tą atstatymą – įvesti duomenys po klaidos lieka (N4.1).
+    <form action={veiksmas} onReset={(e) => e.preventDefault()} noValidate className="space-y-4">
       {kvietimas && <input type="hidden" name="kvietimas" value={kvietimas} />}
       {grizti && <input type="hidden" name="grizti" value={grizti} />}
       {busena.bendraKlaida && <Pranesimas tipas="klaida">{busena.bendraKlaida}</Pranesimas>}

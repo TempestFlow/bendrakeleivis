@@ -178,7 +178,8 @@ export function filtruotiVietas(
           return p.busena === "atmestas";
       }
     })
-    .sort((a, b) => a.sukurta.localeCompare(b.sukurta));
+    // Naujausi pasiūlymai viršuje (12 maketas: Koliziejus, tada Vatikano muziejai)
+    .sort((a, b) => b.sukurta.localeCompare(a.sukurta));
 }
 
 /** Filtrų skaičiai: „Visi (7) · Laukia mano balso (1) · Priimti (4) · Atmesti (1)“. */

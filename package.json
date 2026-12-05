@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:api": "vitest run --config vitest.api.config.mts",
     "test:e2e": "playwright test",
-    "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts"
+    "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "screenshots": "playwright test --config playwright.nuotraukos.config.ts"
   },
   "engines": {
     "node": ">=24"

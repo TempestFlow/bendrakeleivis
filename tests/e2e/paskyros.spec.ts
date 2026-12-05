@@ -55,6 +55,7 @@ test.describe("Registracija ir prisijungimas", () => {
     await expect(forma.getByText("Šis el. paštas jau užregistruotas – prisijunkite arba atkurkite slaptažodį.")).toBeVisible();
     await expect(elPastoLaukas).toHaveAttribute("aria-invalid", "true");
     await expect(forma.getByLabel("Vardas")).toHaveValue("Jonas Antras");
+    await expect(forma.getByLabel("Sutinku su")).toBeChecked();
 
     const naujas = testoElPastas("trumpas");
     await elPastoLaukas.fill(naujas);

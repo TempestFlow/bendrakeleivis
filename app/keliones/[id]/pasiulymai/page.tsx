@@ -49,8 +49,10 @@ function IsrinktaJuosta({ apklausa, vaizdas }: { apklausa: Apklausa; vaizdas: Ex
 
 /** Filtras „Visi“: priimti ir atmesti trumpai, kaip makete (balsuojami – kortelėmis). */
 function Suvestine({ kelionesId, vietos, kasBalsuoja }: { kelionesId: string; vietos: PasiulymoEilute[]; kasBalsuoja: Set<string> }) {
-  const priimti = vietos.filter((p) => p.busena === "priimtas");
-  const atmesti = vietos.filter((p) => p.busena === "atmestas");
+  // Kortelės – naujausios viršuje, o suvestinėje – pateikimo tvarka (kaip 12 makete: Trevi fontanas, Ispaniški laiptai, …)
+  const pagalLaika = [...vietos].sort((a, b) => a.sukurta.localeCompare(b.sukurta));
+  const priimti = pagalLaika.filter((p) => p.busena === "priimtas");
+  const atmesti = pagalLaika.filter((p) => p.busena === "atmestas");
   if (priimti.length === 0 && atmesti.length === 0) return null;
   return (
     <div className="space-y-3 rounded-lg border-2 border-neutral-900 bg-white p-4 sm:p-5">

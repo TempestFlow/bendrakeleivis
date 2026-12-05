@@ -155,7 +155,9 @@ export function PasiulymoForma({ kelionesId, galimi, dienos, pradinisTipas, reda
       <h2 id="naujas-antraste" className="mb-4 text-xl font-bold sm:text-2xl">
         {redaguojamas ? t("pasiulymai.keistiAntraste") : t("pasiulymai.naujas")}
       </h2>
-      <form action={veiksmas} noValidate className="space-y-4">
+      {/* onReset: React po veiksmo atstatytų formą – tipas, pasirinkta vieta ir diena grįžtų į
+          pradines reikšmes, nors būsena kita. Atšaukiame (N4.1); po sėkmės laukus valome per būseną. */}
+      <form action={veiksmas} onReset={(e) => e.preventDefault()} noValidate className="space-y-4">
         <input type="hidden" name="kelionesId" value={kelionesId} />
         {redaguojamas && <input type="hidden" name="id" value={redaguojamas.id} />}
         {busena.bendraKlaida && <Pranesimas tipas="klaida">{busena.bendraKlaida}</Pranesimas>}

@@ -44,9 +44,9 @@ Vietinės Supabase adresai: API `http://127.0.0.1:54321`, valdymo pultas `http:/
 | `npm run test:api` | API testai: RLS, apribojimai, priminimai (reikia veikiančios vietinės Supabase) |
 | `npm run test:e2e` | naršyklės testai (Playwright; patys sukompiliuoja ir paleidžia sistemą prievaduose 3100 ir 3101) |
 | `npm run seed` | demonstracinės paskyros ir duomenys (galima leisti kelis kartus – rezultatas tas pats) |
-| `npm run screenshots` | ekrano nuotraukos į `docs/screenshots/` – *10 etape* |
+| `npm run screenshots` | ekrano nuotraukos į `docs/screenshots/` (Playwright; pats sukompiliuoja ir paleidžia sistemą prievade 3100, demonstracinius duomenis atkuria prieš ir po) |
 
-Kiekvieno automatinio testo pavadinimas prasideda TA numeriu iš `docs/testavimo_atvejai.md` (pvz., `TA55 Suma eurais…`).
+Kiekvieno automatinio testo pavadinimas prasideda TA numeriu iš `docs/testavimo_atvejai.md` (pvz., `TA55 Suma eurais…`). Daugiau – skyriuje „Testai ir rezultatai“.
 
 ## Aplinkos kintamieji
 
@@ -97,10 +97,13 @@ messages/lt.json        visi sąsajos tekstai (N10.3)
 scripts/
   seed.ts               `npm run seed`
   demo/                 demonstracinių duomenų konstantos (fiksuoti UUID) ir kūrimas
+  nuotraukos/           `npm run screenshots` – ekrano nuotraukos D4 dokumentui
+  testu-rezultatai.ts   visi testai → docs/testu_rezultatai.md
 supabase/
   config.jsonc          vietinės Supabase nustatymai (Supabase CLI 3)
   migrations/           lentelės, teisės (RLS), funkcijos ir trigeriai
 tests/unit, tests/api, tests/e2e
+docs/                   D2–D4 medžiaga: reikalavimai, testavimo atvejai, maketai, screenshots/, testu_rezultatai.md, D4_ataskaitai.md
 ```
 
 ## Kaip sistema sutvarkyta (trumpai)
@@ -233,6 +236,26 @@ tests/unit, tests/api, tests/e2e
 
 - **El. pašto sutrikimas** (TA57): `npm run test:e2e` paleidžia antrą tos pačios versijos serverį prievade 3101 su `SMTP_PORT=9` (uždarytas prievadas). Kvietimo laiško išsiųsti nepavyksta (3 bandymai, klaida žurnale), bet kvietimas sukuriamas, rodomas įspėjimas su nuoroda, sistema veikia toliau.
 
+## Testai ir rezultatai
+
+| Rūšis | Kur | Kaip paleisti | Ką tikrina |
+|---|---|---|---|
+| Vienetų (Vitest) | `tests/unit` | `npm test` | grynąsias funkcijas: išlaidos dalijimą centais, balansus ir pervedimus, balsavimo rezultatą, kvietimo kodą, formatus, užraktą, grįžimo adresą, kalbos failą, suvestinės greitį (30 narių, 500 išlaidų) |
+| API (Vitest + supabase-js) | `tests/api` | `npm run test:api` | RLS (ne narys, administratorius), rolių teises, DB apribojimus ir unikalumą, Postgres funkcijas, priminimų užduotį – tiesiai prieš vietinę Supabase |
+| Naršyklės (Playwright) | `tests/e2e` | `npm run test:e2e` | visus langus kaip naudotojas: formas, klaidas, realaus laiko atnaujinimus (du naršyklės kontekstai), laiškus (Mailpit), prieinamumą (axe), telefono vaizdą, greitį |
+
+- API ir naršyklės testams reikia veikiančios vietinės Supabase (`npx supabase start`) ir `.env.local`. Kiekvienas testų failas pats atkuria demonstracinius duomenis, todėl testai nepriklauso nuo vykdymo tvarkos. Po jų duomenys vėl demonstraciniai.
+- Testai nesikreipia į Nominatim (`/api/vietos` atsakymai imituojami) ir nesiunčia tikrų laiškų (tik į Mailpit).
+- **Rezultatų failas** `docs/testu_rezultatai.md` (D4 dokumentui) sukuriamas taip:
+  ```bash
+  npx tsx --env-file-if-exists=.env.local scripts/testu-rezultatai.ts                 # paleidžia visus testus (~6 min.)
+  npx tsx --env-file-if-exists=.env.local scripts/testu-rezultatai.ts --be-paleidimo  # tik perrašo failą iš paskutinių JSON ataskaitų
+  ```
+  Scenarijus paleidžia vienetų, API ir naršyklės testus su JSON ataskaitomis (`.testu-rezultatai/`), testus priskiria TA pagal pavadinimo pradžią ir surašo lentelę „TA | Būsena | Komentaras“ visiems TA1–TA57. Rankiniai atvejai (TA5, TA55) pažymimi „Neatliktas – rankinis“.
+- **Ekrano nuotraukos** – `npm run screenshots` (`scripts/nuotraukos/nuotraukos.ts`, `playwright.nuotraukos.config.ts`) pagal `docs/ekrano_nuotraukos.md`: kompiuteris 1440 × 900 (visas puslapis), telefonas 390 × 844, `deviceScaleFactor: 2`. Formas ir patvirtinimo langus scenarijus užpildo pats; žemėlapio plytelės – tikros OpenStreetMap (reikia interneto). Pokalbio dienos žymė rodo „Šiandien“, jei duomenys atkurti po 11 val. (žr. 11 sprendimą), kitaip – „Vakar“.
+- **GitHub Actions** (`.github/workflows/ci.yml`, N9.3): kiekvienam push ir PR – `npm ci`, `npm run lint`, `npm test`. API ir naršyklės testams reikia Docker su vietine Supabase, todėl jie leidžiami kompiuteryje.
+- D4 ataskaitos medžiaga – [`docs/D4_ataskaitai.md`](docs/D4_ataskaitai.md).
+
 ## Duomenų bazė
 
 Lentelės ir stulpeliai – tiksliai pagal D3 loginį modelį. Migracijos (`supabase/migrations/`):
@@ -325,6 +348,9 @@ Taip pat yra viena ištrinta paskyra („Buvęs narys“) ir užbaigta „Kelion
 46. Slaptažodžio keitimas paskyros lange tikrina dabartinį slaptažodį su tuo pačiu 5 bandymų užraktu kaip prisijungimas (N12.5).
 47. Formų taisyklių pranešimai, kuriems neparašėme savo teksto, rodomi lietuviškai (`z.config(z.locales.lt())`, `lib/schemos/zod.ts`). Netikėta klaida net ir pačiame išdėstyme rodoma lietuviškai (`app/global-error.tsx`).
 48. Sąrašai, rikiuojami pagal pavadinimą (rezervacijos, išlaidos tą pačią dieną, organizuojamos kelionės), rikiuojami `localeCompare(…, "lt")`, ne DB tvarka.
+49. React 19 po formos veiksmo pats iškviečia `form.reset()`: teksto laukai išlieka, bet žymimieji langeliai, radijo mygtukai ir sąrašai grįžtų į pradines reikšmes (pvz., po klaidos vėl pažymėtų nuimtą narį, nors dalys skaičiuojamos be jo). Formose su tokiais laukais (registracija, išlaida, pasiūlymas) šis atstatymas atšaukiamas (`onReset` → `preventDefault`), laukai valomi per būseną (N4.1, TA2, TA31).
+50. Vietų ir veiklų kortelės rikiuojamos nuo naujausios (kaip 12 makete), o priimtų ir atmestų suvestinė – pateikimo tvarka.
+51. „Nauja kelionė“ kompiuteryje matoma ir atidarius formą (kaip 10 makete).
 
 ## Nukrypimai nuo D3
 

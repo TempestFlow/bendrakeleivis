@@ -131,7 +131,7 @@ export function PokalbioLangas({ kelionesId, manoId, zinutes, vardai, prisijungi
           const d = e.currentTarget;
           buvoApacioje.current = d.scrollHeight - d.scrollTop - d.clientHeight < 40;
         }}
-        className="h-[55vh] min-h-72 overflow-y-auto rounded-lg border-2 border-neutral-900 bg-white p-4 md:h-[32rem] md:p-5"
+        className="h-[55vh] min-h-72 overflow-y-auto rounded-lg border-2 border-neutral-900 bg-white p-4 md:h-[36rem] md:p-5"
       >
         {zinutes.length === 0 ? (
           <p className="py-10 text-center text-neutral-600">{t("pokalbis.tuscia")}</p>
